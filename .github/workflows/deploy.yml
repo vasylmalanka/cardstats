@@ -43,7 +43,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          failed_step=$([ "${{ steps.deploy.outcome }}" = failure ] && echo "deploy" || echo "smoke tests")
+          case "${{ steps.deploy.outcome }}/${{ steps.smoke.outcome }}" in
+            failure/*) failed_step="deploy" ;;
+            */failure) failed_step="smoke tests" ;;
+            *)         failed_step="deploy workflow" ;;
+          esac
           url=$(gh issue create \
             --title "Production ${failed_step} failed after ${GITHUB_SHA::7}" \
             --label bug --label ready \
