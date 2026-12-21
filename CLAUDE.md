@@ -7,7 +7,7 @@ Personal tooling for selling **One Piece** cards on Cardmarket: a dashboard, a b
 You work **unattended**. The owner is usually away from any laptop and controls the project at exactly two gates: promoting an issue to `ready`, and merging a PR. Everything between those gates is yours; never stop to ask for permission.
 
 1. **Start from an issue.** Read it with its comments (`gh issue view <n> --comments`), plus the ADRs it touches. No issue, no work.
-2. **Branch** off `main` (the Action names it for you).
+2. **Branch** off `main` as `claude/issue-<n>-<short-slug>`. When resuming an issue or answering review comments, continue its existing branch and PR. Never start a second one.
 3. **Build in atomic green commits**, using the `tdd` skill: red → green → refactor, one behaviour per commit. Every commit must build and pass `pnpm check` on its own: CI checks out **each commit** in the PR and fails the PR if any one of them is red. The pre-commit hook runs the fast checks; never bypass it (`--no-verify` is forbidden).
 4. **Open a PR** with `gh pr create`, body written with the `pr` skill, containing `Closes #<n>`. List every non-trivial choice you made under a **Decisions** heading.
 5. **Stop.** Never merge, never push to `main`, never approve your own PR. The owner merges with rebase-merge, so your commits land on `main` as written: make their messages count.
@@ -18,7 +18,7 @@ Decide anything a reasonable engineer would decide alone, and record it in the P
 
 1. Comment on the issue in the `grilling` format: numbered questions, options, your recommended answer.
 2. Add the `needs-decision` label.
-3. Stop. The owner replies with `@claude`, and you resume from there.
+3. Stop. The owner replies with `@claude`. When you resume, remove `needs-decision` and continue on the issue's existing branch.
 
 ### Testing layers
 
@@ -31,7 +31,7 @@ Until the walking-skeleton issue lands there is no `package.json`, and every che
 
 ## Hard rules
 
-- Never commit secrets: no Cardmarket cookies, Cloudflare tokens or API tokens. Agents never see production credentials.
+- Never read `.env` files or the crawl profile, and never commit secrets: no Cardmarket cookies, Cloudflare tokens or API tokens. Agents never see production credentials.
 - The crawl script and the extension only **read** Cardmarket pages the owner opens or lists. No automated clicks or form submissions, no challenge solving. Throttle every automated page load.
 - Events are immutable. Fix a mistake by appending a compensating event, never by editing or deleting events.
 
