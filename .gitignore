@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.wrangler/
+.env
+.env.*
+!.env.example
+.crawl-profile/
+.crawl-state/
+.DS_Store

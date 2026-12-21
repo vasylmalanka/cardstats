@@ -1,0 +1,50 @@
+# cardstats
+
+Personal tooling for selling **One Piece** cards on Cardmarket: a dashboard, a browser extension, and helper scripts. Single user (the owner). Architecture and every past decision live in `docs/adr/`; domain vocabulary in `GLOSSARY.md`. Read both before planning work.
+
+## Workflow: one issue → one PR
+
+You work **unattended**. The owner is usually away from any laptop and controls the project at exactly two gates: promoting an issue to `ready`, and merging a PR. Everything between those gates is yours; never stop to ask for permission.
+
+1. **Start from an issue.** Read it with its comments (`gh issue view <n> --comments`), plus the ADRs it touches. No issue, no work.
+2. **Branch** off `main` (the Action names it for you).
+3. **Build in atomic green commits**, using the `tdd` skill: red → green → refactor, one behaviour per commit. Every commit must build and pass `pnpm check` on its own: CI checks out **each commit** in the PR and fails the PR if any one of them is red. The pre-commit hook runs the fast checks; never bypass it (`--no-verify` is forbidden).
+4. **Open a PR** with `gh pr create`, body written with the `pr` skill, containing `Closes #<n>`. List every non-trivial choice you made under a **Decisions** heading.
+5. **Stop.** Never merge, never push to `main`, never approve your own PR. The owner merges with rebase-merge, so your commits land on `main` as written: make their messages count.
+
+### Decisions: when to ask, and how
+
+Decide anything a reasonable engineer would decide alone, and record it in the PR. Ask only for a **decision**: a real fork in product behaviour, cost, data the owner cares about, or a contradiction with an ADR. To ask:
+
+1. Comment on the issue in the `grilling` format: numbered questions, options, your recommended answer.
+2. Add the `needs-decision` label.
+3. Stop. The owner replies with `@claude`, and you resume from there.
+
+### Testing layers
+
+- **pre-commit** (`.githooks/pre-commit` → `pnpm check:fast`): typecheck, lint, unit tests. Under ~30 s.
+- **CI per commit** (`pnpm check`): the full suite on every commit of the PR.
+- **CI per PR**: e2e tests against the PR's Cloudflare preview deploy.
+- **After merge**: deploy to production → smoke tests. On failure: automatic rollback, plus an issue labelled `bug` + `ready`.
+
+Until the walking-skeleton issue lands there is no `package.json`, and every check is a no-op.
+
+## Hard rules
+
+- Never commit secrets: no Cardmarket cookies, Cloudflare tokens or API tokens. Agents never see production credentials.
+- The crawl script and the extension only **read** Cardmarket pages the owner opens or lists. No automated clicks or form submissions, no challenge solving. Throttle every automated page load.
+- Events are immutable. Fix a mistake by appending a compensating event, never by editing or deleting events.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in this repo's GitHub Issues (`gh` CLI). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The canonical triage roles map to `idea`, `needs-decision`, `ready`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
