@@ -1,0 +1,21 @@
+name: Idea
+description: Capture an idea. Nothing runs until the owner adds the `ready` label.
+labels: [idea]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What
+      description: The behaviour you want, from the seller's point of view.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: What it helps you sell, price or avoid.
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: Acceptance criteria, one per line. Agents treat these as the spec.

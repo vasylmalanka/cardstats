@@ -1,0 +1,101 @@
+name: Claude
+
+# Two entry points (see CLAUDE.md):
+#   implement: the `ready` label on an issue (or a dispatch from deploy.yml) → branch → atomic green commits → PR
+#   respond:   an `@claude` comment from the owner on an issue or PR (answers to needs-decision, review fixes, ad-hoc asks)
+
+on:
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  pull_request_review:
+    types: [submitted]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Issue number to implement
+        required: true
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  id-token: write
+  actions: read
+
+concurrency:
+  group: claude-${{ github.event.issue.number || github.event.pull_request.number || inputs.issue }}
+  cancel-in-progress: false
+
+env:
+  CLAUDE_ARGS: --permission-mode bypassPermissions
+  PLUGIN_MARKETPLACES: https://github.com/mattpocock/skills.git
+  PLUGINS: mattpocock-skills@mattpocock
+
+jobs:
+  implement:
+    if: >-
+      (github.event_name == 'issues' && github.event.label.name == 'ready') ||
+      github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      ISSUE: ${{ github.event.issue.number || inputs.issue }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          track_progress: ${{ github.event_name == 'issues' }}
+          claude_args: ${{ env.CLAUDE_ARGS }}
+          plugin_marketplaces: ${{ env.PLUGIN_MARKETPLACES }}
+          plugins: ${{ env.PLUGINS }}
+          prompt: |
+            Implement issue #${{ env.ISSUE }} of ${{ github.repository }}, following CLAUDE.md exactly.
+            Read it first: `gh issue view ${{ env.ISSUE }} --comments`.
+            - Work on a new branch named `claude/issue-${{ env.ISSUE }}-<short-slug>`.
+            - Build it test-first with the `tdd` skill, in atomic commits that each pass `pnpm check` on their own.
+            - Push the branch, then open a PR with `gh pr create` (body via the `pr` skill, including `Closes #${{ env.ISSUE }}` and a Decisions section).
+            - If you hit a real decision, follow CLAUDE.md "Decisions: when to ask, and how" and stop.
+            - Never merge, never push to main.
+
+      - name: Open the PR if Claude pushed a branch but didn't open one
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch=$(git ls-remote --heads origin "claude/issue-${ISSUE}-*" | awk '{print $2}' | sed 's#refs/heads/##' | tail -n1)
+          [ -z "$branch" ] && { echo "No branch for issue #$ISSUE."; exit 0; }
+          if [ -n "$(gh pr list --head "$branch" --state all --json number --jq '.[].number')" ]; then
+            echo "PR already exists for $branch."; exit 0
+          fi
+          title=$(gh issue view "$ISSUE" --json title --jq .title)
+          gh pr create --head "$branch" --base main --title "$title" \
+            --body "Closes #${ISSUE}. Opened by the workflow because the agent pushed \`$branch\` without a PR; see the branch's commits for details."
+
+  respond:
+    if: >-
+      github.event_name != 'issues' && github.event_name != 'workflow_dispatch' &&
+      contains(github.event.comment.body || github.event.review.body, '@claude') &&
+      (github.event.comment.author_association || github.event.review.author_association) == 'OWNER'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          claude_args: ${{ env.CLAUDE_ARGS }}
+          plugin_marketplaces: ${{ env.PLUGIN_MARKETPLACES }}
+          plugins: ${{ env.PLUGINS }}

@@ -1,0 +1,52 @@
+name: Deploy
+
+# After every merge: deploy to production → smoke tests → on failure, roll back to the
+# previous deployment and file a `bug` + `ready` issue so an agent picks it up.
+# Deploy, smoke and rollback are stubs until the walking-skeleton issue wires Cloudflare.
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+  actions: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup
+
+      - name: Deploy to Cloudflare
+        id: deploy
+        run: echo "No deploy configured yet (walking skeleton)."
+
+      - name: Smoke tests
+        id: smoke
+        run: echo "No smoke tests yet (walking skeleton)."
+
+      - name: Roll back to the previous deployment
+        if: failure() && steps.deploy.outcome == 'success'
+        run: echo "No rollback configured yet (walking skeleton)."
+
+      - name: File a bug and hand it to an agent
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          failed_step=$([ "${{ steps.deploy.outcome }}" = failure ] && echo "deploy" || echo "smoke tests")
+          url=$(gh issue create \
+            --title "Production ${failed_step} failed after ${GITHUB_SHA::7}" \
+            --label bug --label ready \
+            --body "$(printf 'Production %s failed after merging %s.\n\nRun: %s\n\nThe previous deployment was restored automatically if the deploy itself succeeded. Diagnose with the `diagnosing-bugs` skill and fix test-first.' "$failed_step" "$GITHUB_SHA" "$RUN_URL")")
+          # Issues created with GITHUB_TOKEN don't fire `labeled` workflows, so dispatch the agent explicitly.
+          gh workflow run claude.yml -f issue="${url##*/}"

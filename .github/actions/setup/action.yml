@@ -1,0 +1,21 @@
+name: Setup
+description: Wire git hooks and, once the stack exists, install Node + pnpm dependencies.
+runs:
+  using: composite
+  steps:
+    - name: Wire git hooks
+      shell: bash
+      run: git config core.hooksPath .githooks
+    - name: Install pnpm
+      if: hashFiles('package.json') != ''
+      uses: pnpm/action-setup@v4
+    - name: Install Node
+      if: hashFiles('package.json') != ''
+      uses: actions/setup-node@v6
+      with:
+        node-version-file: package.json
+        cache: pnpm
+    - name: Install dependencies
+      if: hashFiles('package.json') != ''
+      shell: bash
+      run: pnpm install --frozen-lockfile

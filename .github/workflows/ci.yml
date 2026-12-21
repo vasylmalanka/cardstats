@@ -1,0 +1,32 @@
+name: CI
+
+# `push` covers branches pushed by agents (PRs opened with GITHUB_TOKEN don't trigger
+# `pull_request` runs); `pull_request` covers everything else. The required check is
+# `verify-commits`, which runs `pnpm check` on EVERY commit since main.
+
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify-commits:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: ./.github/actions/setup
+      - name: Every commit is green
+        run: scripts/ci/check-each-commit.sh origin/main
+
+  # e2e:  added by the walking-skeleton issue: Playwright against the PR's Cloudflare preview deploy.
