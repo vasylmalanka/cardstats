@@ -6,4 +6,8 @@ cd "$(git rev-parse --show-toplevel)"
 if [[ ! -f package.json ]]; then
   exit 0 # no stack yet: nothing to check until the walking skeleton lands
 fi
+if ! command -v pnpm >/dev/null; then
+  echo "pre-commit: pnpm not found. Install it (corepack enable) - skipping the hook is not allowed." >&2
+  exit 1
+fi
 exec pnpm check:fast

@@ -11,9 +11,11 @@ root="$(git rev-parse --show-toplevel)"
 worktree="$(mktemp -d)"
 trap 'git -C "$root" worktree remove --force "$worktree" >/dev/null 2>&1 || true' EXIT
 
+# Resolve outside a process substitution so a bad base ref fails the script.
+fork_point="$(git -C "$root" merge-base "$base" HEAD)"
+shas="$(git -C "$root" rev-list --reverse "$fork_point..HEAD")"
 commits=()
-while IFS= read -r sha; do commits+=("$sha"); done \
-  < <(git -C "$root" rev-list --reverse "$(git -C "$root" merge-base "$base" HEAD)..HEAD")
+while IFS= read -r sha; do [[ -n "$sha" ]] && commits+=("$sha"); done <<< "$shas"
 
 if (( ${#commits[@]} == 0 )); then
   echo "No commits to check."
