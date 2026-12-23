@@ -27,4 +27,4 @@ It walks you through the Claude GitHub App, the Action's Claude token, Cloudflar
 scripts/owner-access-wizard.sh
 ```
 
-Generates the API token (a Worker secret, never committed) and walks you through the Cloudflare Access application that puts the dashboard behind an email one-time PIN. The API answers 401 to anything without the bearer token, except `/health`.
+Generates the API token (a Worker secret, never committed), then walks you through putting every dashboard address behind an email one-time PIN (Cloudflare Access) and giving the smoke and e2e tests a service token to get past it. The API answers 401 to anything without the bearer token, except `/health`.
