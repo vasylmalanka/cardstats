@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isHealthy } from "@cardstats/core";
+import { fetchDashboard } from "./access";
 import { eventually } from "./eventually";
 
 // Runs against the PR's preview deploy (E2E_API_URL, E2E_DASHBOARD_URL).
@@ -19,7 +20,10 @@ describe("preview e2e", () => {
     }));
   it("preview dashboard shows health", () =>
     eventually(async () => {
-      expect(await (await fetch(`${dashboard}/`)).text()).toContain("API health");
-      expect(isHealthy(await (await fetch(`${dashboard}/api/health`)).json())).toBe(true);
+      const page = await fetchDashboard(`${dashboard}/`);
+      expect(page.status).toBe(200);
+      expect(await page.text()).toContain("API health");
+      const res = await fetchDashboard(`${dashboard}/api/health`);
+      expect(isHealthy(await res.json())).toBe(true);
     }));
 });

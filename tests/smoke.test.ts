@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isHealthy } from "@cardstats/core";
+import { fetchDashboard } from "./access";
 import { eventually } from "./eventually";
 
 // Runs against production after every deploy (API_URL, DASHBOARD_URL).
@@ -20,10 +21,10 @@ describe("production smoke", () => {
     }));
   it("dashboard serves the page and sees a healthy API", () =>
     eventually(async () => {
-      const page = await fetch(`${dashboard}/`);
+      const page = await fetchDashboard(`${dashboard}/`);
       expect(page.status).toBe(200);
       expect(await page.text()).toContain("Cardstats");
-      const res = await fetch(`${dashboard}/api/health`);
+      const res = await fetchDashboard(`${dashboard}/api/health`);
       expect(isHealthy(await res.json())).toBe(true);
     }));
   it("deliberate failure switch is off", () => {
