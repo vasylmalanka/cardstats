@@ -2,5 +2,6 @@
   "name": "@cardstats/api",
   "private": true,
   "type": "module",
+  "dependencies": { "@cardstats/core": "workspace:*" },
   "scripts": { "typecheck": "tsc -p ." }
 }
