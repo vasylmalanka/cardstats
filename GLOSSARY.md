@@ -17,7 +17,7 @@ Cardmarket's published daily file of price figures (trend, low, average…) per 
 _Avoid_: price list, price file
 
 **Price Snapshot**:
-One day's **Price Guide**, stored with its date. Snapshots are never pruned.
+The prices from one day's **Price Guide**, with their date.
 _Avoid_: price history row
 
 ## Stock
