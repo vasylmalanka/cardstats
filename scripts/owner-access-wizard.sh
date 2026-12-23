@@ -198,9 +198,42 @@ finish() {
 # the whole file before the first prompt, so an edit mid-run can't break it.
 # ──────────────────────────────────────────────────────────────────────────
 
+DASHBOARD_HOST="cardstats-dashboard.pages.dev"
+# Any address under the wildcard will do: Access answers before Pages looks for the deployment.
+OTHER_HOST="login-check.$DASHBOARD_HOST"
+
+# header_value "CF-Access-Client-Id: abc" prints abc: Cloudflare's copy button includes the header name.
+header_value() { printf '%s' "${1##*:}" | tr -d '[:space:]'; }
+
+# http_status URL [curl args] prints the status code, without following redirects.
+http_status() { local url="$1"; shift; curl -s -o /dev/null -m 20 -w '%{http_code}' "$@" "$url" || true; }
+
+# Succeeds when both dashboard addresses stop strangers, and the tests' service token gets through.
+login_works() {
+  local host status ok=0
+  local token_headers=(-H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET")
+  for host in "$DASHBOARD_HOST" "$OTHER_HOST"; do
+    status=$(http_status "https://$host/")
+    case "$status" in
+      302|401|403) say "✓ $host stops strangers ($status)" ;;
+      *) warn "$host does not ask for a login (got $status)"; ok=1 ;;
+    esac
+  done
+  status=$(http_status "https://$DASHBOARD_HOST/api/health" "${token_headers[@]}")
+  if [[ "$status" == 200 ]]; then say "✓ $DASHBOARD_HOST lets the tests in"
+  else warn "$DASHBOARD_HOST blocks the tests (got $status): check its Service Auth policy"; ok=1; fi
+  # The made-up address has no page behind it, so anything but a login answer means the token was accepted.
+  status=$(http_status "https://$OTHER_HOST/" "${token_headers[@]}")
+  case "$status" in
+    302|401|403|000) warn "*.$DASHBOARD_HOST blocks the tests (got $status): check its Service Auth policy"; ok=1 ;;
+    *) say "✓ *.$DASHBOARD_HOST lets the tests in" ;;
+  esac
+  return "$ok"
+}
+
 run_wizard() {
 
-TOTAL_STAGES=3
+TOTAL_STAGES=6
 
 banner "cardstats: owner-only access"
 
@@ -219,28 +252,70 @@ for worker in cardstats-api cardstats-api-preview; do
     SKIPPED+=("wrangler secret put API_TOKEN --name $worker (deploy the Worker first if it doesn't exist yet)")
   fi
 done
+pause
 
-stage "Put the dashboard behind Cloudflare Access"
-say "Access asks for an email one-time PIN before the dashboard loads."
+stage "Turn on the email one-time PIN"
+say "Access will email you a PIN before the dashboard loads."
 open_url "https://one.dash.cloudflare.com/"
 step "Pick your account → Zero Trust. If asked, create a team name and choose the Free plan."
-step "Settings → Authentication: make sure 'One-time PIN' is a login method."
-step "Access → Applications → Add an application → Self-hosted."
-step "Application domain: your production Pages hostname, e.g. cardstats-dashboard.pages.dev"
-step "Add a policy: Action 'Allow', Include → Emails → your own email address only."
-step "Save. Leave the preview hostnames (<hash>.cardstats-dashboard.pages.dev) alone: e2e needs them open."
-pause "Application saved?"
+step "Integrations → Identity providers → Add new identity provider → One-time PIN."
+step "If One-time PIN is already listed, there is nothing to add."
+pause "One-time PIN listed?"
+
+stage "Give the automated tests their own way in"
+say "The tests after each deploy open the dashboard. Without this token the login"
+say "would block them, and every merge would be rolled back."
+step "In Zero Trust: Access controls → Service credentials → Service Tokens → Create Service Token."
+step "Name: cardstats-ci. Duration: the longest offered. When it expires, deploys start failing."
+step "Select Generate token and keep the page open: the secret is shown only once."
+ask CF_ACCESS_CLIENT_ID "Client ID:"
+ask_secret CF_ACCESS_CLIENT_SECRET "Client Secret (hidden):"
+CF_ACCESS_CLIENT_ID=$(header_value "$CF_ACCESS_CLIENT_ID")
+CF_ACCESS_CLIENT_SECRET=$(header_value "$CF_ACCESS_CLIENT_SECRET")
+if [[ -z "$CF_ACCESS_CLIENT_ID" || -z "$CF_ACCESS_CLIENT_SECRET" ]]; then warn "Both values are needed. Run the wizard again."; exit 1; fi
+write_env CF_ACCESS_CLIENT_ID "$CF_ACCESS_CLIENT_ID"
+write_env CF_ACCESS_CLIENT_SECRET "$CF_ACCESS_CLIENT_SECRET"
+set_secret CF_ACCESS_CLIENT_ID "$CF_ACCESS_CLIENT_ID"
+set_secret CF_ACCESS_CLIENT_SECRET "$CF_ACCESS_CLIENT_SECRET"
+if (( ${#WRITTEN_SECRET[@]} != 2 )); then
+  warn "GitHub doesn't have the token yet, so turning the login on now would break deploys."
+  warn "Run 'gh auth login', then run this wizard again."
+  exit 1
+fi
+pause
+
+stage "Lock the production dashboard"
+open_url "https://dash.cloudflare.com/?to=/:account/workers-and-pages"
+step "Open the project cardstats-dashboard → Settings → Enable access policy."
+step "Select Manage next to it, open the cardstats-dashboard application, then Configure."
+step "Under Public hostname, delete the * in the Subdomain field, so it covers $DASHBOARD_HOST itself."
+step "Name the application: cardstats production."
+step "Policy 1: Action Allow, Include → Emails → only your own email address. Remove any other Allow policy."
+step "Policy 2: Action Service Auth, Include → Service Token → cardstats-ci."
+step "Save."
+pause "Saved?"
+
+stage "Lock every other dashboard address"
+say "Each deploy, production included, also gets its own public address:"
+say "<something>.$DASHBOARD_HOST. Left open, those would bypass the login."
+step "Back in the project's Settings, select Enable access policy again."
+step "Select Manage and open the new application. Its hostname must be *.$DASHBOARD_HOST."
+step "Give it the same two policies: Allow your email address, and Service Auth for cardstats-ci."
+step "Save. You should now have two applications."
+pause "Saved?"
 
 stage "Check it works"
+until login_works; do
+  note "A change can take a minute to apply."
+  if ! confirm "Check again?"; then SKIPPED+=("Fix the dashboard login: the last check failed"); break; fi
+done
 ask API_URL "Production API URL (https://cardstats-api.<you>.workers.dev):"
-say "Without the token this should print 401:"
-printf '  '; curl -s -o /dev/null -w '%{http_code}\n' "$API_URL/auth/check" || true
-say "With the token this should print 200:"
-printf '  '; curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer $token" "$API_URL/auth/check" || true
-step "Open your dashboard URL in a private window: it must ask for your email, then a PIN."
-open_url "https://dash.cloudflare.com/"
-if ! confirm "Did the dashboard ask for an email PIN?"; then SKIPPED+=("Verify the Access application covers the production dashboard hostname"); fi
+say "API without the token (expect 401): $(http_status "$API_URL/auth/check")"
+say "API with the token (expect 200): $(http_status "$API_URL/auth/check" -H "Authorization: Bearer $token")"
+step "Open https://$DASHBOARD_HOST in a private window: it must ask for your email, then a PIN."
+if ! confirm "Did the PIN let you in?"; then SKIPPED+=("Check the Allow policy and the One-time PIN login method"); fi
 note "Give the extension and crawl script CARDSTATS_API_TOKEN from .env when they need it."
+pause
 
 finish
 }
