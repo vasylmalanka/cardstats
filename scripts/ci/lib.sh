@@ -1,0 +1,42 @@
+# Shared helpers for the Cloudflare deploy scripts. Source it; don't execute it.
+# Needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN (GitHub secrets from scripts/setup-wizard.sh).
+set -euo pipefail
+
+ROOT="$(git rev-parse --show-toplevel)"
+DB_NAME="cardstats-db"
+API_WORKER="cardstats-api"
+PAGES_PROJECT="cardstats-dashboard"
+CF_API="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID:-}"
+
+require_secrets() {
+  local missing=0 name
+  for name in CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN; do
+    if [[ -z "${!name:-}" ]]; then echo "::error::$name is not set. Run scripts/setup-wizard.sh to add the Cloudflare secrets." >&2; missing=1; fi
+  done
+  (( ! missing )) || exit 1
+}
+
+wrangler() { (cd "$ROOT" && pnpm exec wrangler "$@"); }
+
+cf() { curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$@"; }
+
+# Writes apps/api/wrangler.deploy.jsonc (gitignored) with the real D1 id, creating the database on first run.
+prepare_api_config() {
+  local id
+  id="$(wrangler d1 info "$DB_NAME" --json 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).uuid||"")}catch{console.log("")}})')"
+  if [[ -z "$id" ]]; then
+    wrangler d1 create "$DB_NAME" >&2
+    id="$(wrangler d1 info "$DB_NAME" --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).uuid))')"
+  fi
+  sed "s/DATABASE_ID_PLACEHOLDER/$id/" "$ROOT/apps/api/wrangler.jsonc" > "$ROOT/apps/api/wrangler.deploy.jsonc"
+}
+
+api_config() { echo "$ROOT/apps/api/wrangler.deploy.jsonc"; }
+
+# Newest production Pages deployment id, or empty if the project has none yet.
+latest_pages_deployment() {
+  cf "$CF_API/pages/projects/$PAGES_PROJECT/deployments?env=production&per_page=1" 2>/dev/null \
+    | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).result[0]?.id||"")}catch{console.log("")}})' || true
+}
+
+STATE_DIR="$ROOT/.deploy-state"
