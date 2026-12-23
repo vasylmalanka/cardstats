@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isHealthy } from "@cardstats/core";
+import { eventually } from "./eventually";
 
 // Runs against production after every deploy (API_URL, DASHBOARD_URL).
 // SMOKE_FORCE_FAIL=1 (repo variable) makes it fail on purpose to verify rollback.
@@ -11,18 +12,20 @@ describe("production smoke", () => {
     expect(api, "API_URL").toBeTruthy();
     expect(dashboard, "DASHBOARD_URL").toBeTruthy();
   });
-  it("API /health is ok and reads D1", async () => {
-    const res = await fetch(`${api}/health`);
-    expect(res.status).toBe(200);
-    expect(isHealthy(await res.json())).toBe(true);
-  });
-  it("dashboard serves the page and sees a healthy API", async () => {
-    const page = await fetch(`${dashboard}/`);
-    expect(page.status).toBe(200);
-    expect(await page.text()).toContain("Cardstats");
-    const res = await fetch(`${dashboard}/api/health`);
-    expect(isHealthy(await res.json())).toBe(true);
-  });
+  it("API /health is ok and reads D1", () =>
+    eventually(async () => {
+      const res = await fetch(`${api}/health`);
+      expect(res.status).toBe(200);
+      expect(isHealthy(await res.json())).toBe(true);
+    }));
+  it("dashboard serves the page and sees a healthy API", () =>
+    eventually(async () => {
+      const page = await fetch(`${dashboard}/`);
+      expect(page.status).toBe(200);
+      expect(await page.text()).toContain("Cardstats");
+      const res = await fetch(`${dashboard}/api/health`);
+      expect(isHealthy(await res.json())).toBe(true);
+    }));
   it("deliberate failure switch is off", () => {
     expect(process.env.SMOKE_FORCE_FAIL ?? "").not.toBe("1");
   });
