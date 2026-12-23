@@ -20,3 +20,11 @@ scripts/setup-wizard.sh
 ```
 
 It walks you through the Claude GitHub App, the Action's Claude token, Cloudflare, and claude.ai/code.
+
+## Owner-only access
+
+```bash
+scripts/owner-access-wizard.sh
+```
+
+Generates the API token (a Worker secret, never committed) and walks you through the Cloudflare Access application that puts the dashboard behind an email one-time PIN. The API answers 401 to anything without the bearer token, except `/health`.
