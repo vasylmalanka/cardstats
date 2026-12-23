@@ -52,6 +52,7 @@ jobs:
       - uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          label_trigger: ready # the action's default is `claude`; any other label is ignored
           track_progress: ${{ github.event_name == 'issues' }}
           claude_args: ${{ env.CLAUDE_ARGS }}
           plugin_marketplaces: ${{ env.PLUGIN_MARKETPLACES }}
