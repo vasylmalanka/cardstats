@@ -8,6 +8,12 @@ API_WORKER="cardstats-api"
 PAGES_PROJECT="cardstats-dashboard"
 CF_API="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID:-}"
 
+# Point every helper at the preview API and database, so an unmerged PR never touches production data.
+use_preview() {
+  DB_NAME="cardstats-db-preview"
+  API_WORKER="cardstats-api-preview"
+}
+
 require_secrets() {
   local missing=0 name
   for name in CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN; do
@@ -35,7 +41,8 @@ prepare_api_config() {
     wrangler d1 create "$DB_NAME" >&2
     id="$(database_id)"
   fi
-  sed "s/DATABASE_ID_PLACEHOLDER/$id/" "$ROOT/apps/api/wrangler.jsonc" > "$ROOT/apps/api/wrangler.deploy.jsonc"
+  sed -e "s/DATABASE_ID_PLACEHOLDER/$id/" -e "s/\"cardstats-db\"/\"$DB_NAME\"/" -e "s/\"cardstats-api\"/\"$API_WORKER\"/" \
+    "$ROOT/apps/api/wrangler.jsonc" > "$ROOT/apps/api/wrangler.deploy.jsonc"
 }
 
 api_config() {
@@ -47,6 +54,15 @@ api_config() {
   fi
   sed "s/DATABASE_ID_PLACEHOLDER/$id/" "$ROOT/apps/api/wrangler.jsonc" > "$ROOT/apps/api/wrangler.deploy.jsonc"
 }
+
+api_url() {
+  local subdomain
+  subdomain="$(cf "$CF_API/workers/subdomain" | json "r.result.subdomain")"
+  echo "https://$API_WORKER.$subdomain.workers.dev"
+}
+
+# Read it back: Cloudflare adds a suffix when the project name is already taken on pages.dev.
+dashboard_host() { cf "$CF_API/pages/projects/$PAGES_PROJECT" | json "r.result.subdomain"; }
 
 api_config() { echo "$ROOT/apps/api/wrangler.deploy.jsonc"; }
 
