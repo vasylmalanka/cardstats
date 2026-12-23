@@ -66,4 +66,19 @@ describe("prepare_api_config", () => {
     expect(() => run("prepare_api_config", { FAKE_AUTH_ERROR: "1" })).toThrow(/Authentication error/);
     expect(calls()).not.toContain("d1 create");
   });
+
+  it("keeps previews away from the production API and database", () => {
+    writeFileSync(join(root, "databases"), '[{"name":"cardstats-db","uuid":"production-id"}]');
+    run("use_preview; prepare_api_config");
+    expect(calls()).toContain("d1 create cardstats-db-preview");
+    expect(deployConfig()).toContain('"name": "cardstats-api-preview"');
+    expect(deployConfig()).toContain('"database_name": "cardstats-db-preview"');
+    expect(deployConfig()).not.toContain("production-id");
+  });
+});
+
+it("binds preview dashboards to the preview API", () => {
+  const config = JSON.parse(readFileSync("apps/dashboard/wrangler.jsonc", "utf8"));
+  expect(config.services[0].service).toBe("cardstats-api");
+  expect(config.env.preview.services[0].service).toBe("cardstats-api-preview");
 });

@@ -4,6 +4,6 @@
   "compatibility_date": "2026-12-01",
   "services": [{ "binding": "API", "service": "cardstats-api" }],
   "env": {
-    "preview": { "services": [{ "binding": "API", "service": "cardstats-api" }] }
+    "preview": { "services": [{ "binding": "API", "service": "cardstats-api-preview" }] }
   }
 }
