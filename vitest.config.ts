@@ -5,7 +5,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     projects: [
-      { test: { name: "unit", include: ["{apps,packages}/**/*.test.ts"] } },
+      { test: { name: "unit", include: ["{apps,packages,scripts}/**/*.test.ts"] } },
       { test: { name: "smoke", include: ["tests/smoke.test.ts"] } },
       { test: { name: "e2e", include: ["tests/e2e.test.ts"] } },
     ],

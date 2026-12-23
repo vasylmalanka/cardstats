@@ -20,8 +20,25 @@ wrangler() { (cd "$ROOT" && pnpm exec wrangler "$@"); }
 
 cf() { curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$@"; }
 
+# json <expression>: evaluate a JS expression over the JSON on stdin (as `r`); prints nothing for null.
+json() { node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(new Function("r","return "+process.argv[1])(JSON.parse(s))??""))' "$1"; }
+
+# Prints nothing if the database doesn't exist. Lists instead of `d1 info`, which fails the same way
+# for a missing database and for a real error.
+database_id() { wrangler d1 list --json | json "r.find(d => d.name === '$DB_NAME')?.uuid"; }
+
 # Writes apps/api/wrangler.deploy.jsonc (gitignored) with the real D1 id, creating the database on first run.
 prepare_api_config() {
+  local id
+  id="$(database_id)"
+  if [[ -z "$id" ]]; then
+    wrangler d1 create "$DB_NAME" >&2
+    id="$(database_id)"
+  fi
+  sed "s/DATABASE_ID_PLACEHOLDER/$id/" "$ROOT/apps/api/wrangler.jsonc" > "$ROOT/apps/api/wrangler.deploy.jsonc"
+}
+
+api_config() {
   local id
   id="$(wrangler d1 info "$DB_NAME" --json 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).uuid||"")}catch{console.log("")}})')"
   if [[ -z "$id" ]]; then
