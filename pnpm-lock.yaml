@@ -213,6 +213,12 @@ importers:
         specifier: workspace:*
         version: link:../../packages/core
 
+  apps/dashboard:
+    dependencies:
+      '@cardstats/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+
   apps/extension: {}
 
   packages/core: {}
