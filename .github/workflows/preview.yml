@@ -1,0 +1,33 @@
+name: Preview
+
+# Deploys each PR to the preview environment (its own API and database, never production's)
+# and runs the e2e tests against it. PRs opened with GITHUB_TOKEN don't trigger this:
+# close and reopen such a PR to run it.
+
+on:
+  pull_request:
+
+# All PRs share one preview API and database, so only one may deploy and test at a time.
+concurrency:
+  group: preview
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: ./.github/actions/setup
+      - name: Deploy the preview
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: scripts/ci/preview.sh "pr-${{ github.event.pull_request.number }}" >> "$GITHUB_ENV"
+      - name: e2e against the preview
+        run: pnpm test:e2e
