@@ -33,6 +33,7 @@ Until the walking-skeleton issue lands there is no `package.json`, and every che
 
 - Never read `.env` files or the crawl profile, and never commit secrets: no Cardmarket cookies, Cloudflare tokens or API tokens. Agents never see production credentials.
 - The crawl script and the extension only **read** Cardmarket pages the owner opens or lists. No automated clicks or form submissions, no challenge solving. Throttle every automated page load.
+- **Migrations must survive a rollback.** A rollback restores the code, not the D1 database, so the previously deployed version must keep working after your migration. Only add: new tables, or new columns that are nullable or have a default. To rename or remove something, use expand–contract: add the new form and move the code to it in one PR, then drop the old form in a later PR, once the deployed version no longer uses it.
 - Events are immutable. Fix a mistake by appending a compensating event, never by editing or deleting events.
 
 ## Agent skills
