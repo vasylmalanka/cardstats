@@ -7,3 +7,5 @@ dist/
 .crawl-profile/
 .crawl-state/
 .DS_Store
+.deploy-state/
+apps/api/wrangler.deploy.jsonc
