@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cardstats</title>
+  </head>
+  <body>
+    <h1>Cardstats</h1>
+    <p>API health: <strong id="health" data-status="loading">checking…</strong></p>
+    <script>
+      const el = document.getElementById("health");
+      fetch("/api/health")
+        .then((r) => r.json())
+        .then((b) => {
+          el.dataset.status = b.status;
+          el.textContent = b.status === "ok" ? "ok" : "error";
+        })
+        .catch(() => {
+          el.dataset.status = "error";
+          el.textContent = "error";
+        });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "name": "@cardstats/dashboard",
+  "private": true,
+  "type": "module",
+  "dependencies": { "@cardstats/core": "workspace:*" },
+  "scripts": { "typecheck": "tsc -p ." }
+}
