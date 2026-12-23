@@ -1,0 +1,6 @@
+{
+  "name": "@cardstats/extension",
+  "private": true,
+  "type": "module",
+  "scripts": { "typecheck": "tsc -p ." }
+}
