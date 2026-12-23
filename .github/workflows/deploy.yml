@@ -2,7 +2,6 @@ name: Deploy
 
 # After every merge: deploy to production → smoke tests → on failure, roll back to the
 # previous deployment and file a `bug` + `ready` issue so an agent picks it up.
-# Deploy, smoke and rollback are stubs until the walking-skeleton issue wires Cloudflare.
 
 on:
   push:
@@ -27,15 +26,25 @@ jobs:
 
       - name: Deploy to Cloudflare
         id: deploy
-        run: echo "No deploy configured yet (walking skeleton)."
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: scripts/ci/deploy.sh
 
       - name: Smoke tests
         id: smoke
-        run: echo "No smoke tests yet (walking skeleton)."
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          SMOKE_FORCE_FAIL: ${{ vars.SMOKE_FORCE_FAIL }}
+        run: scripts/ci/smoke.sh
 
       - name: Roll back to the previous deployment
         if: failure() && steps.deploy.outcome == 'success'
-        run: echo "No rollback configured yet (walking skeleton)."
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: scripts/ci/rollback.sh
 
       - name: File a bug and hand it to an agent
         if: failure()
