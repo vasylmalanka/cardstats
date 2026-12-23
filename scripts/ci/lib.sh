@@ -3,14 +3,15 @@
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel)"
-DB_NAME="cardstats-db"
+DB_NAME="cardstats-db-eu"
+DB_LOCATION="weur" # Western Europe, near the owner. Only applies on creation: D1 databases can't be moved.
 API_WORKER="cardstats-api"
 PAGES_PROJECT="cardstats-dashboard"
 CF_API="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID:-}"
 
 # Point every helper at the preview API and database, so an unmerged PR never touches production data.
 use_preview() {
-  DB_NAME="cardstats-db-preview"
+  DB_NAME="cardstats-db-eu-preview"
   API_WORKER="cardstats-api-preview"
 }
 
@@ -38,10 +39,10 @@ prepare_api_config() {
   local id
   id="$(database_id)"
   if [[ -z "$id" ]]; then
-    wrangler d1 create "$DB_NAME" >&2
+    wrangler d1 create "$DB_NAME" --location "$DB_LOCATION" >&2
     id="$(database_id)"
   fi
-  sed -e "s/DATABASE_ID_PLACEHOLDER/$id/" -e "s/\"cardstats-db\"/\"$DB_NAME\"/" -e "s/\"cardstats-api\"/\"$API_WORKER\"/" \
+  sed -e "s/DATABASE_ID_PLACEHOLDER/$id/" -e "s/\"cardstats-db-eu\"/\"$DB_NAME\"/" -e "s/\"cardstats-api\"/\"$API_WORKER\"/" \
     "$ROOT/apps/api/wrangler.jsonc" > "$ROOT/apps/api/wrangler.deploy.jsonc"
 }
 

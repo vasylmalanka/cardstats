@@ -49,14 +49,14 @@ const calls = () => readFileSync(join(root, "calls"), "utf8");
 const deployConfig = () => readFileSync(join(root, "apps/api/wrangler.deploy.jsonc"), "utf8");
 
 describe("prepare_api_config", () => {
-  it("creates the database on the first run and uses its id", () => {
+  it("creates the database in Western Europe on the first run and uses its id", () => {
     run("prepare_api_config");
-    expect(calls()).toContain("d1 create cardstats-db");
+    expect(calls()).toContain("d1 create cardstats-db-eu --location weur");
     expect(deployConfig()).toContain('"database_id": "new-id"');
   });
 
   it("reuses an existing database", () => {
-    writeFileSync(join(root, "databases"), '[{"name":"cardstats-db","uuid":"old-id"}]');
+    writeFileSync(join(root, "databases"), '[{"name":"cardstats-db-eu","uuid":"old-id"}]');
     run("prepare_api_config");
     expect(calls()).not.toContain("d1 create");
     expect(deployConfig()).toContain('"database_id": "old-id"');
@@ -68,11 +68,11 @@ describe("prepare_api_config", () => {
   });
 
   it("keeps previews away from the production API and database", () => {
-    writeFileSync(join(root, "databases"), '[{"name":"cardstats-db","uuid":"production-id"}]');
+    writeFileSync(join(root, "databases"), '[{"name":"cardstats-db-eu","uuid":"production-id"}]');
     run("use_preview; prepare_api_config");
-    expect(calls()).toContain("d1 create cardstats-db-preview");
+    expect(calls()).toContain("d1 create cardstats-db-eu-preview --location weur");
     expect(deployConfig()).toContain('"name": "cardstats-api-preview"');
-    expect(deployConfig()).toContain('"database_name": "cardstats-db-preview"');
+    expect(deployConfig()).toContain('"database_name": "cardstats-db-eu-preview"');
     expect(deployConfig()).not.toContain("production-id");
   });
 });

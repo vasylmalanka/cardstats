@@ -2,7 +2,9 @@
 
 The dashboard (Pages), the API used by the extension and the crawl script (Workers), the database (D1), the daily price-file download (Cron Triggers) and the dashboard login (Access, email one-time PIN) all run on Cloudflare, on free `*.workers.dev` / `*.pages.dev` hostnames. The extension and the crawl script authenticate to the API with a bearer API token that only the owner holds; agents and CI never see production credentials beyond the deploy token stored as a GitHub secret. Claude offers no database an external client can write to.
 
-PR previews get their own API Worker and D1 database (`cardstats-api-preview`, `cardstats-db-preview`), shared by all PRs and deployed one at a time, so an unmerged PR can never change production data.
+PR previews get their own API Worker and D1 database (`cardstats-api-preview`, `cardstats-db-eu-preview`), shared by all PRs and deployed one at a time, so an unmerged PR can never change production data.
+
+Both databases are created in Western Europe, near the owner. A D1 database can't be moved later: the first ones landed in North America and were replaced while still empty, hence the `-eu` names.
 
 ## Considered Options
 
