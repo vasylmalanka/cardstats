@@ -1,0 +1,27 @@
+{
+  "name": "cardstats",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r --workspace-concurrency=1 run typecheck",
+    "lint": "eslint .",
+    "test:unit": "vitest run --project unit",
+    "test:smoke": "vitest run --project smoke",
+    "test:e2e": "vitest run --project e2e",
+    "check:fast": "pnpm typecheck && pnpm lint && pnpm test:unit",
+    "check": "pnpm check:fast"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  }
+}

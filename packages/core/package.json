@@ -1,0 +1,1 @@
+{ "name": "@cardstats/core", "private": true, "type": "module", "main": "src/index.ts", "scripts": { "typecheck": "tsc -p ." } }

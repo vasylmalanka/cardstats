@@ -1,0 +1,6 @@
+{
+  "name": "@cardstats/api",
+  "private": true,
+  "type": "module",
+  "scripts": { "typecheck": "tsc -p ." }
+}
