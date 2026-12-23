@@ -67,13 +67,18 @@ jobs:
             - If you hit a real decision, follow CLAUDE.md "Decisions: when to ask, and how" and stop.
             - Never merge, never push to main.
 
-      - name: Open the PR if Claude pushed a branch but didn't open one
+      - name: Make sure the run produced a PR or a question
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           branch=$(git ls-remote --heads origin "claude/issue-${ISSUE}-*" | awk '{print $2}' | sed 's#refs/heads/##' | head -n1)
-          [ -z "$branch" ] && { echo "No branch for issue #$ISSUE."; exit 0; }
+          if [ -z "$branch" ]; then
+            if gh issue view "$ISSUE" --json labels --jq '.labels[].name' | grep -qx needs-decision; then
+              echo "Waiting for the owner's decision on issue #$ISSUE."; exit 0
+            fi
+            echo "::error::The agent left no branch and no needs-decision label on issue #$ISSUE."; exit 1
+          fi
           if [ -n "$(gh pr list --head "$branch" --state open --json number --jq '.[].number')" ]; then
             echo "PR already exists for $branch."; exit 0
           fi
