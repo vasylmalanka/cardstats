@@ -45,16 +45,6 @@ prepare_api_config() {
     "$ROOT/apps/api/wrangler.jsonc" > "$ROOT/apps/api/wrangler.deploy.jsonc"
 }
 
-api_config() {
-  local id
-  id="$(wrangler d1 info "$DB_NAME" --json 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).uuid||"")}catch{console.log("")}})')"
-  if [[ -z "$id" ]]; then
-    wrangler d1 create "$DB_NAME" >&2
-    id="$(wrangler d1 info "$DB_NAME" --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).uuid))')"
-  fi
-  sed "s/DATABASE_ID_PLACEHOLDER/$id/" "$ROOT/apps/api/wrangler.jsonc" > "$ROOT/apps/api/wrangler.deploy.jsonc"
-}
-
 api_url() {
   local subdomain
   subdomain="$(cf "$CF_API/workers/subdomain" | json "r.result.subdomain")"
