@@ -1,0 +1,30 @@
+name: Catalogue
+
+# Imports Cardmarket's One Piece Product Catalogue into the production database once a day (ADR-0008).
+# Run it by hand from the Actions tab to refresh now.
+# GitHub pauses schedules in a public repo after 60 days without activity; re-enable it there.
+
+on:
+  schedule:
+    - cron: "17 10 * * *" # UTC. Cardmarket was seen publishing the file at 08:40 UTC.
+  workflow_dispatch:
+
+concurrency:
+  group: catalogue
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup
+      - name: Import the Product Catalogue
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: scripts/ci/import-catalogue.sh
