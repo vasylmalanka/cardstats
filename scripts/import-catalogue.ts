@@ -17,7 +17,7 @@ const d1 = (...args: string[]) =>
     maxBuffer: 256 * 1024 * 1024,
   });
 
-const res = await fetch(CATALOGUE_URL, { headers: { "user-agent": "cardstats-import" } });
+const res = await fetch(CATALOGUE_URL);
 if (!res.ok) throw new Error(`catalogue download failed: HTTP ${res.status}`);
 const { products } = parseCatalogue(await res.text());
 
