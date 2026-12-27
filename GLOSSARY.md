@@ -5,7 +5,7 @@ Tooling that helps one seller (the **Owner**) price, list and sell One Piece car
 ## Catalogue and prices
 
 **Product**:
-One card printing as Cardmarket catalogues it, identified by `idProduct` (name, set, rarity, number).
+One card printing as Cardmarket catalogues it, identified by `idProduct` (name, category, expansion id).
 _Avoid_: card (ambiguous with **Article**), item
 
 **Product Catalogue**:
