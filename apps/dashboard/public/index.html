@@ -8,6 +8,8 @@
   <body>
     <h1>Cardstats</h1>
     <p>API health: <strong id="health" data-status="loading">checking…</strong></p>
+    <p>Products: <strong id="products">checking…</strong></p>
+    <p>Last catalogue refresh: <strong id="refreshed">checking…</strong></p>
     <script>
       const el = document.getElementById("health");
       fetch("/api/health")
@@ -19,6 +21,18 @@
         .catch(() => {
           el.dataset.status = "error";
           el.textContent = "error";
+        });
+      fetch("/api/catalogue")
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+        .then((b) => {
+          document.getElementById("products").textContent = b.count.toLocaleString("en");
+          document.getElementById("refreshed").textContent = b.refreshedAt
+            ? new Date(b.refreshedAt).toLocaleString("en-GB")
+            : "never";
+        })
+        .catch(() => {
+          document.getElementById("products").textContent = "error";
+          document.getElementById("refreshed").textContent = "error";
         });
     </script>
   </body>
