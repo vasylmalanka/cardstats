@@ -1,0 +1,69 @@
+{
+ "version": 1,
+ "createdAt": "2026-12-27T09:40:56+0100",
+ "products": [
+  {
+   "idProduct": 690368,
+   "name": "Roronoa Zoro (OP01-001)",
+   "idCategory": 1621,
+   "categoryName": "One Piece Single",
+   "idExpansion": 5229,
+   "idMetacard": 415369,
+   "dateAdded": "2022-12-28 22:11:43"
+  },
+  {
+   "idProduct": 690369,
+   "name": "Roronoa Zoro (OP01-001)",
+   "idCategory": 1621,
+   "categoryName": "One Piece Single",
+   "idExpansion": 5229,
+   "idMetacard": 415369,
+   "dateAdded": "2022-12-28 22:12:38"
+  },
+  {
+   "idProduct": 690370,
+   "name": "Usopp (OP01-004)",
+   "idCategory": 1621,
+   "categoryName": "One Piece Single",
+   "idExpansion": 5229,
+   "idMetacard": 415370,
+   "dateAdded": "2022-12-28 22:13:50"
+  },
+  {
+   "idProduct": 799233,
+   "name": "Ice Age (OP02-117)",
+   "idCategory": 1621,
+   "categoryName": "One Piece Single",
+   "idExpansion": 5805,
+   "idMetacard": 417374,
+   "dateAdded": "2024-11-07 10:16:25"
+  },
+  {
+   "idProduct": 799234,
+   "name": "Kuzan (OP02-121)",
+   "idCategory": 1621,
+   "categoryName": "One Piece Single",
+   "idExpansion": 5805,
+   "idMetacard": 417206,
+   "dateAdded": "2024-11-07 10:16:55"
+  },
+  {
+   "idProduct": 928849,
+   "name": "Do You Realize Who I Am?! (ST38-016)",
+   "idCategory": 1621,
+   "categoryName": "One Piece Single",
+   "idExpansion": 7005,
+   "idMetacard": 474314,
+   "dateAdded": "2026-12-17 15:31:57"
+  },
+  {
+   "idProduct": 928850,
+   "name": "I've Won. Soon the Poison Will Start to Take Effect. (ST38-017)",
+   "idCategory": 1621,
+   "categoryName": "One Piece Single",
+   "idExpansion": 7005,
+   "idMetacard": 474315,
+   "dateAdded": "2026-12-17 15:32:23"
+  }
+ ]
+}
