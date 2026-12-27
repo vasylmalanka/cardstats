@@ -26,4 +26,13 @@ describe("preview e2e", () => {
       const res = await fetchDashboard(`${dashboard}/api/health`);
       expect(isHealthy(await res.json())).toBe(true);
     }));
+  it("preview dashboard reads the catalogue over the private entrance", () =>
+    eventually(async () => {
+      const res = await fetchDashboard(`${dashboard}/api/catalogue`);
+      expect(res.status).toBe(200);
+      expect(typeof ((await res.json()) as { count: unknown }).count).toBe("number");
+    }));
+  it("the same data over the public API needs the token", async () => {
+    expect((await fetch(`${api}/catalogue`)).status).toBe(401);
+  });
 });
