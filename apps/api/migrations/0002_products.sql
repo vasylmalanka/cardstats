@@ -1,4 +1,4 @@
--- Product Catalogue (ADR-0001, ADR-0008). Additive only. `game` lets other games be added without a migration.
+-- docs/adr/0001-no-cardmarket-api.md
 CREATE TABLE products (
   game TEXT NOT NULL,
   id_product INTEGER NOT NULL,

@@ -1,12 +1,9 @@
 name: Catalogue
 
-# Imports Cardmarket's One Piece Product Catalogue into the production database once a day (ADR-0008).
-# Run it by hand from the Actions tab to refresh now.
-# GitHub pauses schedules in a public repo after 60 days without activity; re-enable it there.
-
+# docs/adr/0008-keep-every-price-snapshot.md
 on:
   schedule:
-    - cron: "17 10 * * *" # UTC. Cardmarket was seen publishing the file at 08:40 UTC.
+    - cron: "17 10 * * *"
   workflow_dispatch:
 
 concurrency:

@@ -1,12 +1,10 @@
-// Daily Product Catalogue import (runs in GitHub Actions via scripts/ci/import-catalogue.sh).
-// Downloads the file once, validates all of it, and only then writes the new and changed products to D1.
-// Any failure exits non-zero before or during the write; nothing is ever deleted, so old data survives
-// and re-running is safe (the refresh time is the last statement, so a half-finished run keeps the old one).
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CATALOGUE_URL, GAME, changedProducts, importSql, parseCatalogue, parseStoredProducts } from "@cardstats/core";
+
+const SMALLEST_PLAUSIBLE_SHARE_OF_STORED = 0.9;
 
 const [dbName, config] = process.argv.slice(2);
 if (!dbName || !config) throw new Error("usage: import-catalogue.ts <database-name> <wrangler-config>");
@@ -29,8 +27,7 @@ const stored = parseStoredProducts(
   ),
 );
 
-// A truncated or emptied file would parse fine; refuse it rather than trust it.
-if (products.length < stored.length * 0.9) {
+if (products.length < stored.length * SMALLEST_PLAUSIBLE_SHARE_OF_STORED) {
   throw new Error(`catalogue shrank from ${stored.length} to ${products.length} products; refusing to import`);
 }
 

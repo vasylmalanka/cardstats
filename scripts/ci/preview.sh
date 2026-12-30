@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Deploy a preview of this PR and print E2E_API_URL / E2E_DASHBOARD_URL (append to $GITHUB_ENV).
-# Usage: scripts/ci/preview.sh <alias>   e.g. pr-12
-# Previews have their own API Worker and D1 database, shared by all PRs, so preview.yml runs one at a time.
 source "$(dirname "$0")/lib.sh"
 require_secrets
 alias="${1:?usage: preview.sh <alias>}"

@@ -1,7 +1,6 @@
 import { healthError, parseHealth } from "@cardstats/core";
 
 interface Env {
-  /** Service binding to the API Worker (see wrangler.jsonc): no URL or CORS to manage. */
   API: { fetch(url: string): Promise<Response> };
 }
 

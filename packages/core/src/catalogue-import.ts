@@ -1,6 +1,5 @@
 import { GAME, type Product } from "./catalogue";
 
-/** Meta key holding the time of the last successful catalogue import. */
 export const REFRESHED_KEY = "catalogue_refreshed_at";
 
 const same = (a: Product, b: Product) =>
@@ -11,7 +10,6 @@ const same = (a: Product, b: Product) =>
   a.idMetacard === b.idMetacard &&
   a.dateAdded === b.dateAdded;
 
-/** Products that are new or differ from what's stored, so a daily run writes far fewer rows than D1's daily limit. */
 export function changedProducts(stored: Product[], incoming: Product[]): Product[] {
   const byId = new Map(stored.map((p) => [p.idProduct, p]));
   return incoming.filter((p) => {
@@ -23,7 +21,6 @@ export function changedProducts(stored: Product[], incoming: Product[]): Product
 const str = (s: string) => `'${s.replaceAll("'", "''")}'`;
 const CHUNK = 100;
 
-/** SQL that upserts the given products, then records the refresh time. Idempotent. */
 export function importSql(changed: Product[], refreshedAt: string): string {
   const out: string[] = [];
   for (let i = 0; i < changed.length; i += CHUNK) {

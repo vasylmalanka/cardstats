@@ -1,9 +1,6 @@
 name: CI
 
-# `push` covers branches pushed by agents (PRs opened with GITHUB_TOKEN don't trigger
-# `pull_request` runs); `pull_request` covers everything else. The required check is
-# `verify-commits`, which runs `pnpm check` on EVERY commit since main.
-
+# docs/adr/0005-agent-workflow.md
 on:
   push:
     branches-ignore: [main]

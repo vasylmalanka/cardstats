@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getPlatformProxy, type PlatformProxy } from "wrangler";
 import { catalogueSummary, handleRequest, type Env } from "./api";
 
-// Runs against a real, in-memory D1 with the real migrations, so the SQL and the schema are tested too.
 const MIGRATIONS = "apps/api/migrations";
 const TOKEN = "owner-token";
 let proxy: PlatformProxy<Pick<Env, "DB">>;

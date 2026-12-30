@@ -1,13 +1,9 @@
 name: Preview
 
-# Deploys each PR to the preview environment (its own API and database, never production's)
-# and runs the e2e tests against it. PRs opened with GITHUB_TOKEN don't trigger this:
-# close and reopen such a PR to run it.
-
 on:
   pull_request:
 
-# All PRs share one preview API and database, so only one may deploy and test at a time.
+# docs/adr/0002-cloudflare-hosting.md
 concurrency:
   group: preview
   cancel-in-progress: false

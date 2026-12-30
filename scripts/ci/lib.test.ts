@@ -6,7 +6,6 @@ import { parseJson } from "@cardstats/core";
 import { beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 
-// Runs lib.sh in a throwaway repo against a fake `pnpm exec wrangler` that keeps its databases in a file.
 const FAKE_PNPM = `#!/usr/bin/env bash
 shift 2
 echo "$*" >> "$FAKE_STATE/calls"
