@@ -5,15 +5,15 @@ Tooling that helps one seller (the **Owner**) price, list and sell One Piece car
 ## Catalogue and prices
 
 **Product**:
-One card printing as Cardmarket catalogues it, identified by `idProduct` (name, category, expansion id).
+One card printing as Cardmarket catalogues it, identified by its Cardmarket product id.
 _Avoid_: card (ambiguous with **Article**), item
 
 **Product Catalogue**:
-Cardmarket's published file that maps every `idProduct` of a game to its **Product** details.
+Cardmarket's published file that lists every **Product** of a game.
 _Avoid_: product list, singles file
 
 **Price Guide**:
-Cardmarket's published daily file of price figures (trend, low, average…) per `idProduct`.
+Cardmarket's published daily file of price figures per **Product**.
 _Avoid_: price list, price file
 
 **Price Snapshot**:
@@ -31,7 +31,7 @@ The **Owner**'s current set of **Articles**, as a **Projection** of the **Events
 _Avoid_: inventory
 
 **Event**:
-An immutable fact about the **Owner**'s **Stock** (`CardListed`, `PriceChanged`, `ListingRemoved`, `CardSold`, `ListingImported`), appended and never changed.
+An immutable fact about the **Owner**'s **Stock**, such as a sale or a price change; appended and never changed.
 _Avoid_: log entry, change record
 
 **Compensating Event**:
@@ -52,7 +52,7 @@ Rules run over new **Events** that flag likely **Mistakes**, such as a price far
 ## Capture
 
 **Crawl**:
-The one-time, local, read-only import of the **Owner**'s existing **Stock** pages, emitting `ListingImported` **Events**.
+The one-time, local, read-only import of the **Owner**'s existing **Stock** pages, recorded as **Events**.
 _Avoid_: scrape, sync
 
 **Extension**:
