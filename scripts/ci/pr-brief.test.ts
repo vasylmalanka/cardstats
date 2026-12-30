@@ -7,6 +7,7 @@ const brief = ({
   decisions = "- **Prices are whole cents.** The page formats them.",
   risk = "Low. Reverting restores the old page.",
   extra = "",
+  details = "<details>\n<summary>Details for agents</summary>\n\n## Evidence\n\n200 tests pass.\n\n</details>",
 } = {}) => `Closes #5
 
 ## What changes
@@ -24,7 +25,10 @@ ${decisions}
 ## Merge risk
 
 ${risk}
-${extra}`;
+${extra}
+${details}
+
+🤖 Generated with Claude Code`;
 
 describe("the visible sections of a PR description", () => {
   it("accepts a complete brief", () => {
@@ -56,6 +60,30 @@ describe("the visible sections of a PR description", () => {
 
   it("doesn't take a line inside a code block for a section", () => {
     expect(briefProblems(brief({ architecture: "```text\n# api\n## worker\n```" }))).toEqual([]);
+  });
+});
+
+describe("the details for agents", () => {
+  const collapsed = (content: string) => `<details>\n<summary>Details for agents</summary>\n${content}\n</details>`;
+
+  it("may hold any sections, decisions and nested details", () => {
+    const details = collapsed("## Decisions\n\n- 1\n- 2\n- 3\n- 4\n\n<details>\n<summary>Log</summary>\n\n## Output\n\n</details>\n\n## More");
+    expect(briefProblems(brief({ details }))).toEqual([]);
+  });
+
+  it.each([
+    ["missing", ""],
+    ["empty", collapsed("")],
+    ["never closed", "<details>\n<summary>Details for agents</summary>\n\n200 tests pass."],
+    ["open by default", collapsed("200 tests pass.").replace("<details>", "<details open>")],
+    ["under another name", collapsed("200 tests pass.").replace("Details for agents", "More")],
+  ])("are asked for when %s", (_, details) => {
+    expect(briefProblems(brief({ details }))).toEqual([expect.stringContaining('collapsed "Details for agents" section is missing')]);
+  });
+
+  it("hide only what is inside them", () => {
+    const details = `${collapsed("200 tests pass.")}\n\n## Evidence\n\n<details>\n<summary>Log</summary>\n\nok\n\n</details>`;
+    expect(briefProblems(brief({ details }))).toEqual([expect.stringContaining('"## Evidence" is not part of the brief')]);
   });
 });
 
