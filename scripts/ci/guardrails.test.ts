@@ -48,8 +48,10 @@ describe("label-guardrails", () => {
 echo "$*" >> "${dir}/calls"
 case "$*" in
   "pr list"*) cat "${dir}/pulls" ;;
-  *pulls/7/files*) printf 'apps/api/src/api.ts\\neslint.config.js\\n' ;;
-  *pulls/8/files*) echo README.md ;;
+  *pulls/7/files*) printf '[{"filename":"README.md"}]\\n[{"filename":"old.js","previous_filename":"eslint.config.js"}]\\n' ;;
+  *pulls/8/files*) echo '[{"filename":"README.md"}]' ;;
+  *pulls/9/files*) echo '[]' ;;
+  *pulls/10/files*) echo '[{"path":"README.md"}]' ;;
 esac
 `,
     );
@@ -62,12 +64,16 @@ esac
   };
 
   it("labels only the open PRs that change a check", () => {
-    const calls = label('[{"number":7},{"number":8}]');
+    const calls = label('[{"number":7},{"number":8},{"number":9}]');
     expect(calls).toContain("pr edit 7 --add-label guardrails-changed");
     expect(calls.filter((call) => call.startsWith("pr edit"))).toHaveLength(1);
   });
 
   it("fails when GitHub's answer isn't a list of PRs", () => {
     expect(() => label('{"message":"Bad credentials"}')).toThrow(/invalid open PRs/);
+  });
+
+  it("fails when a PR's files have an unexpected shape", () => {
+    expect(() => label('[{"number":10}]')).toThrow(/invalid files of PR 10/);
   });
 });
