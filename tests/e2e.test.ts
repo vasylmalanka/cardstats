@@ -3,7 +3,6 @@ import { CatalogueSummarySchema, parseHealth, parseJson } from "@cardstats/core"
 import { fetchDashboard } from "./access";
 import { eventually } from "./eventually";
 
-// Runs against the PR's preview deploy (E2E_API_URL, E2E_DASHBOARD_URL).
 const api = process.env.E2E_API_URL;
 const dashboard = process.env.E2E_DASHBOARD_URL;
 

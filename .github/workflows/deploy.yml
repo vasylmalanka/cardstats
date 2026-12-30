@@ -1,8 +1,5 @@
 name: Deploy
 
-# After every merge: deploy to production → smoke tests → on failure, roll back to the
-# previous deployment and file a `bug` + `ready` issue so an agent picks it up.
-
 on:
   push:
     branches: [main]
@@ -63,5 +60,5 @@ jobs:
             --title "Production ${failed_step} failed after ${GITHUB_SHA::7}" \
             --label bug --label ready \
             --body "$(printf 'Production %s failed after merging %s.\n\nRun: %s\n\nThe previous deployment was restored automatically if the deploy itself succeeded. Diagnose with the `diagnosing-bugs` skill and fix test-first.' "$failed_step" "$GITHUB_SHA" "$RUN_URL")")
-          # Issues created with GITHUB_TOKEN don't fire `labeled` workflows, so dispatch the agent explicitly.
+          # docs/adr/0005-agent-workflow.md
           gh workflow run claude.yml -f issue="${url##*/}"

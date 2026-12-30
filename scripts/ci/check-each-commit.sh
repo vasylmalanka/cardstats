@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Verify that every commit in <base>..HEAD is green on its own.
-# Usage: scripts/ci/check-each-commit.sh <base-ref> [command...]
-# Default command: `pnpm install --frozen-lockfile && pnpm check`, skipped for
-# commits without a package.json (before the walking skeleton exists).
 set -euo pipefail
 
 base="${1:?usage: check-each-commit.sh <base-ref> [command...]}"
@@ -11,7 +7,6 @@ root="$(git rev-parse --show-toplevel)"
 worktree="$(mktemp -d)"
 trap 'git -C "$root" worktree remove --force "$worktree" >/dev/null 2>&1 || true' EXIT
 
-# Resolve outside a process substitution so a bad base ref fails the script.
 fork_point="$(git -C "$root" merge-base "$base" HEAD)"
 shas="$(git -C "$root" rev-list --reverse "$fork_point..HEAD")"
 commits=()

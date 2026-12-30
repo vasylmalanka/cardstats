@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Restore the previous production deployment of the Worker and the dashboard.
 source "$(dirname "$0")/lib.sh"
 require_secrets
 

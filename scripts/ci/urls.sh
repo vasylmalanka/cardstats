@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Print API_URL and DASHBOARD_URL for production as KEY=value lines (append to $GITHUB_ENV).
 source "$(dirname "$0")/lib.sh"
 require_secrets
 api="$(api_url)"

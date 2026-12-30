@@ -3,8 +3,6 @@ import { parseHealth } from "@cardstats/core";
 import { fetchDashboard } from "./access";
 import { eventually } from "./eventually";
 
-// Runs against production after every deploy (API_URL, DASHBOARD_URL).
-// SMOKE_FORCE_FAIL=1 (repo variable) makes it fail on purpose to verify rollback.
 const api = process.env.API_URL;
 const dashboard = process.env.DASHBOARD_URL;
 

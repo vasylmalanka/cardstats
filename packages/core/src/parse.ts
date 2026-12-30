@@ -1,6 +1,5 @@
 import type { z } from "zod";
 
-/** Parses JSON text from outside our code and checks it. Throws an error naming `what` and the first bad field. */
 export function parseJson<S extends z.ZodType>(schema: S, text: string, what: string): z.output<S> {
   const result = check(schema, text, what);
   if (result.success) return result.data;
