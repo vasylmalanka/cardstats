@@ -1,4 +1,5 @@
 const SECTIONS = ["What changes", "Architecture", "Decisions", "Merge risk"];
+const MAX_VISIBLE_CHARACTERS = 1500;
 const MAX_DECISIONS = 3;
 const LIST_ITEM = /^(?:[-*+]|\d+[.)]) /gm;
 const CODE_BLOCK = /^```[\s\S]*?^```/gm;
@@ -38,6 +39,7 @@ function splitDetails(text: string): { visible: string[]; details: string } {
 
 export function briefProblems(description: string): string[] {
   const { visible, details } = splitDetails(description.replaceAll("\r\n", "\n"));
+  const length = visible.join("").trim().length;
   const sections = visible.flatMap(sectionsOf);
   const missing = SECTIONS.filter((title) => !sections.some((section) => section.title === title && section.content));
   const unexpected = sections.filter(({ title }) => !SECTIONS.includes(title));
@@ -53,5 +55,8 @@ export function briefProblems(description: string): string[] {
     ...(details
       ? []
       : ['The collapsed "Details for agents" section is missing, empty, open or never closed. Put evidence and smaller decisions between <details> with <summary>Details for agents</summary> and </details>.']),
+    ...(length > MAX_VISIBLE_CHARACTERS
+      ? [`The visible part has ${length} characters, the limit is ${MAX_VISIBLE_CHARACTERS}. Move what the owner doesn't need for merging into the collapsed "Details for agents" section.`]
+      : []),
   ];
 }
