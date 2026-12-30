@@ -13,8 +13,8 @@ describe("the description of a PR the agent didn't open", () => {
     expect(stdout).toContain("claude/issue-5-stock");
   });
 
-  it("isn't written without a branch", () => {
-    const { status, stderr } = print("5");
+  it.each([[["5"]], [["abc", "claude/issue-5-stock"]], [["0", "claude/issue-0-stock"]]])("isn't written for %j", (args) => {
+    const { status, stderr } = print(...args);
     expect(status).toBe(1);
     expect(stderr).toContain("usage: fallback-pr-body.ts <issue> <branch>");
   });

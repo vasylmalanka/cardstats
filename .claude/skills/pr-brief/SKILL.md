@@ -15,7 +15,7 @@ Start from `.github/pull_request_template.md`. Write the visible part in plain w
 - **Merge risk**: how bad a mistake would be and whether reverting undoes it. Then every step the owner must take, and everything that failed, was skipped or is untested.
 - **Details for agents** (collapsed): before and after evidence, every other non-trivial decision with its reason, and the file, function and setting names a later agent needs.
 
-A failure, risk or skipped check is always visible, even when it makes the brief longer.
+A failure, risk or skipped check is always visible. When space is short, cut something else.
 
 ## 2. Check it
 
