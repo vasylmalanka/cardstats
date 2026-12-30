@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { CATALOGUE_URL, GAME, changedProducts, importSql, parseCatalogue, type Product } from "@cardstats/core";
+import { CATALOGUE_URL, GAME, changedProducts, importSql, parseCatalogue, parseStoredProducts } from "@cardstats/core";
 
 const [dbName, config] = process.argv.slice(2);
 if (!dbName || !config) throw new Error("usage: import-catalogue.ts <database-name> <wrangler-config>");
@@ -21,14 +21,13 @@ const res = await fetch(CATALOGUE_URL);
 if (!res.ok) throw new Error(`catalogue download failed: HTTP ${res.status}`);
 const { products } = parseCatalogue(await res.text());
 
-const rows = JSON.parse(
+const stored = parseStoredProducts(
   d1(
     "--json",
     "--command",
     `SELECT id_product AS idProduct, name, id_category AS idCategory, category_name AS categoryName, id_expansion AS idExpansion, id_metacard AS idMetacard, date_added AS dateAdded FROM products WHERE game = '${GAME}'`,
   ),
-) as { results: Product[] }[];
-const stored = rows[0]?.results ?? [];
+);
 
 // A truncated or emptied file would parse fine; refuse it rather than trust it.
 if (products.length < stored.length * 0.9) {

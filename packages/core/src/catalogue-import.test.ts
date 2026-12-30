@@ -23,7 +23,7 @@ describe("changedProducts", () => {
 
 describe("importSql", () => {
   it("upserts changed rows and stamps the refresh time", () => {
-    const sql = importSql([{ ...products[0]!, name: "It's" }], "2026-12-28T04:00:00Z");
+    const sql = importSql(products.slice(0, 1).map((p) => ({ ...p, name: "It's" })), "2026-12-28T04:00:00Z");
     expect(sql).toContain("INSERT INTO products");
     expect(sql).toContain("ON CONFLICT (game, id_product) DO UPDATE");
     expect(sql).toContain("'It''s'");

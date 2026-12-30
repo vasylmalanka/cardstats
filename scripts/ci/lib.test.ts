@@ -2,7 +2,9 @@ import { execFileSync } from "node:child_process";
 import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { parseJson } from "@cardstats/core";
 import { beforeEach, describe, expect, it } from "vitest";
+import { z } from "zod";
 
 // Runs lib.sh in a throwaway repo against a fake `pnpm exec wrangler` that keeps its databases in a file.
 const FAKE_PNPM = `#!/usr/bin/env bash
@@ -78,7 +80,12 @@ describe("prepare_api_config", () => {
 });
 
 it("binds preview dashboards to the preview API", () => {
-  const config = JSON.parse(readFileSync("apps/dashboard/wrangler.jsonc", "utf8"));
+  const services = z.tuple([z.object({ service: z.string() })]);
+  const config = parseJson(
+    z.object({ services, env: z.object({ preview: z.object({ services }) }) }),
+    readFileSync("apps/dashboard/wrangler.jsonc", "utf8"),
+    "dashboard config",
+  );
   expect(config.services[0].service).toBe("cardstats-api");
   expect(config.env.preview.services[0].service).toBe("cardstats-api-preview");
 });

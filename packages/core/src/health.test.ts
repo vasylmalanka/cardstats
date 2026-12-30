@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { healthError, healthOk, isHealthy } from "./health";
+import { healthError, healthOk, parseHealth } from "./health";
 
 describe("health", () => {
-  it("reports ok with the database value", () => {
-    expect(healthOk("v1")).toEqual({ status: "ok", db: "v1" });
+  it("reads back what the API sends", () => {
+    expect(parseHealth(JSON.stringify(healthOk("v1")))).toEqual({ status: "ok", db: "v1" });
+    expect(parseHealth(JSON.stringify(healthError()))).toEqual({ status: "error" });
   });
-  it("is healthy only when status is ok", () => {
-    expect(isHealthy(healthOk("v1"))).toBe(true);
-    expect(isHealthy(healthError())).toBe(false);
-    expect(isHealthy(null)).toBe(false);
-    expect(isHealthy("ok")).toBe(false);
+  it("rejects anything else", () => {
+    expect(() => parseHealth("null")).toThrow("invalid health response");
+    expect(() => parseHealth('{"status":"fine"}')).toThrow("invalid health response at status");
+    expect(() => parseHealth('{"status":"ok"}')).toThrow("invalid health response at db");
   });
 });
