@@ -24,8 +24,8 @@ Decide anything a reasonable engineer would decide alone, and record it in the P
 ## Hard rules
 
 - Never read `.env` files or the crawl profile, and never commit secrets: no Cardmarket cookies, Cloudflare tokens or API tokens. Agents never see production credentials.
-- The crawl script and the extension only **read** Cardmarket pages the owner opens or lists. No challenge solving. Throttle every automated page load.
-- **Migrations must survive a rollback.** A rollback restores the code, not the D1 database, so the previously deployed version must keep working after your migration. To rename or remove something, use expand–contract: add the new form and move the code to it in one PR, then drop the old form in a later PR, once the deployed version no longer uses it.
+- The crawl script and the extension only **read** Cardmarket pages the owner opens or lists. No automated actions on the page, by click, keyboard, script or request, and no challenge solving. Throttle every automated page load.
+- **Migrations must survive a rollback.** A rollback restores the code, not the D1 database, so the previously deployed version must keep working after your migration. Only add, and keep existing data and constraints as they are. To rename or remove something, use expand–contract: add the new form and move the code to it in one PR, then drop the old form in a later PR, once the deployed version no longer uses it.
 - **Never route public HTTP to the API's private methods** (ADR-0002).
 - Events are immutable. Fix a mistake by appending a compensating event, never by editing or deleting events.
 
