@@ -1,9 +1,21 @@
 # Keep price history long-term; how it's stored is still open
 
-A daily job imports the One Piece price guide, because price trends over time are the core of the selling stats.
+Price trends over time are the core of the selling stats, and Cardmarket publishes only the current day. A day we don't store is lost for good.
 
-The **Product Catalogue** (singles only, Cardmarket game 18) is imported by a daily GitHub Actions job, `scripts/ci/import-catalogue.sh`, not a Cron Trigger (see ADR-0002). It downloads the file, validates all of it, reads the stored products and writes only new or changed ones to the `products` table, keeping a daily run far below D1's 100,000 written rows a day (the first run writes ~13,400). A failed download, an invalid file or a file much smaller than what's stored stops the job with a non-zero exit, so the failure is visible and nothing is deleted. The file has `idProduct`, name, category, `idExpansion`, `idMetacard` and `dateAdded`, but no set name or rarity, so the table has none either.
+**Open:** how to store it. Issue #4 measures and compares the options, and the owner decides. Until then, don't build anything that assumes a full snapshot per day in the main database.
 
-The first plan was one full snapshot per day in D1, never pruned, on the assumption that it would fit in the free 5 GB for years. That's the limit for the whole account: **one free D1 database stops at 500 MB**, and the free plan also allows only 100,000 written rows per day. At a rough estimate of a few hundred MB a year, that plan could fill the database in one to two years and block stock tracking with it.
+## Rejected
 
-Issue #4 measures real files, compares the options, and replaces this ADR's open question with the owner's decision. Until then, don't build anything that assumes full daily snapshots in D1.
+- **A full snapshot per day in the main database**: estimated to fill the free database within one to two years, and stock tracking would stop with it.
+
+## Imports run as a scheduled GitHub job
+
+It's free and has enough computing time for Cardmarket's large files. The accepted cost: GitHub pauses schedules after 60 days without activity in the repo, and the owner has to switch them back on. The import runs late in the morning because Cardmarket publishes the day's file earlier that morning.
+
+Rejected:
+
+- **A scheduled job on Cloudflare**: the free plan's computing time per run is used up by reading the file alone.
+
+## An import that looks wrong changes nothing
+
+Yesterday's complete catalogue is more useful than today's broken one. So an import never deletes products, and it refuses a file that is invalid or suspiciously small.
