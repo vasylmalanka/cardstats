@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { briefProblems } from "./pr-brief";
 
@@ -113,5 +114,17 @@ describe("the length of the visible part", () => {
     expect(briefProblems(brief({ what: `${longest}xx` }))).toEqual([
       expect.stringMatching(/visible part has 150\d characters, the limit is 1500/),
     ]);
+  });
+});
+
+describe("the PR template", () => {
+  it("only needs its sections filled in", () => {
+    const filled = readFileSync(".github/pull_request_template.md", "utf8")
+      .replaceAll(/^(## .+|<summary>.+)$/gm, "$1\n\nText.");
+    expect(briefProblems(filled)).toEqual([]);
+  });
+
+  it("fails while it is unfilled", () => {
+    expect(briefProblems(readFileSync(".github/pull_request_template.md", "utf8"))).toHaveLength(5);
   });
 });
