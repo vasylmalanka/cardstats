@@ -36,6 +36,17 @@ Until the walking-skeleton issue lands there is no `package.json`, and every che
 - **Migrations must survive a rollback.** A rollback restores the code, not the D1 database, so the previously deployed version must keep working after your migration. Only add: new tables, or new columns that are nullable or have a default. To rename or remove something, use expand–contract: add the new form and move the code to it in one PR, then drop the old form in a later PR, once the deployed version no longer uses it.
 - Events are immutable. Fix a mistake by appending a compensating event, never by editing or deleting events.
 
+## Defensive TypeScript
+
+Types must be proven, not claimed (ADR-0006). Lint enforces most of this. Fix the code; never disable a rule or loosen `tsconfig.base.json`.
+
+- **Give everything its real type.** No `unknown`, `any`, `as` (except `as const`), non-null `!` or `@ts-` comments. This includes tests: prefer a real dependency (such as the in-memory D1 in `apps/api/src/api.test.ts`) or a narrow interface over a cast fake.
+- **Check all outside data where it enters**, with a zod schema, and derive the type from it with `z.infer`. Outside data is anything our code didn't just create: downloaded files, Cardmarket pages, HTTP and RPC answers, command output, and rows read from D1. Use `parseJson` from `packages/core` for JSON text. Don't use `.first<T>()` or `.all<T>()`: the type argument checks nothing.
+- **Make schemas as strict as the real data allows**: whole positive ids, non-empty names, exact formats, known versions. Check them against a real sample.
+- **Make invalid states impossible to write**: use a union of exact shapes, not optional fields that depend on each other. Handle every case of a union.
+- **Fail loudly, before any write.** Never replace unexpected data with a default such as `?? []` or `?? 0`: "no data" and "wrong data" are different. Say what was wrong and where, and log an error before turning it into a fallback response.
+- **Test the bad input too**: missing, malformed, and wrong-type data.
+
 ## Agent skills
 
 ### Issue tracker
