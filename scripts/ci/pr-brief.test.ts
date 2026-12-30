@@ -99,3 +99,19 @@ describe("the visible decisions", () => {
     expect(briefProblems(brief({ decisions }))).toEqual([expect.stringContaining("4 decisions are visible, the limit is 3")]);
   });
 });
+
+describe("the length of the visible part", () => {
+  const visibleLength = (what: string) => brief({ what, details: "" }).trim().length;
+  const longest = "x".repeat(1500 - visibleLength(""));
+
+  it("may be 1,500 characters, however long the details are", () => {
+    const details = `<details>\n<summary>Details for agents</summary>\n${"y".repeat(5000)}\n</details>`;
+    expect(briefProblems(brief({ what: longest, details }))).toEqual([]);
+  });
+
+  it("may not be longer", () => {
+    expect(briefProblems(brief({ what: `${longest}xx` }))).toEqual([
+      expect.stringMatching(/visible part has 150\d characters, the limit is 1500/),
+    ]);
+  });
+});
