@@ -58,3 +58,16 @@ describe("the visible sections of a PR description", () => {
     expect(briefProblems(brief({ architecture: "```text\n# api\n## worker\n```" }))).toEqual([]);
   });
 });
+
+describe("the visible decisions", () => {
+  it("allows three", () => {
+    expect(briefProblems(brief({ decisions: "- One\n  - part of one\n- Two\n- Three" }))).toEqual([]);
+  });
+
+  it.each([
+    ["bullets", "- One\n- Two\n- Three\n- Four"],
+    ["numbers", "1. One\n2. Two\n3. Three\n4. Four"],
+  ])("rejects a fourth, listed with %s", (_, decisions) => {
+    expect(briefProblems(brief({ decisions }))).toEqual([expect.stringContaining("4 decisions are visible, the limit is 3")]);
+  });
+});
