@@ -1,4 +1,4 @@
-export const unprovenTypes = [
+export const unprovenTypeSelectors = [
   { selector: "TSUnknownKeyword", message: "Give it its real type. For outside data, parse it with a zod schema." },
   {
     selector: "CallExpression[callee.property.name=/^(first|all|raw|run|json)$/][typeArguments]",

@@ -14,13 +14,14 @@ function problem(file, specifier) {
   if (!from) return undefined;
 
   const isPath = /^[./]/.test(specifier);
-  if (isPath && areaOf(resolve(dirname(file), specifier)) === from) return undefined;
+  const target = isPath ? areaOf(resolve(dirname(file), specifier)) : undefined;
+  if (target === from) return undefined;
   if (!isPath && !specifier.startsWith("@cardstats/")) return undefined;
   if (from === CORE) {
     return "core imports nothing from the rest of the repo. Import core's own files by relative path, and move anything else core needs into packages/core.";
   }
   if (specifier === "@cardstats/core") return undefined;
-  if (specifier.startsWith("@cardstats/core/") || (isPath && areaOf(resolve(dirname(file), specifier)) === CORE)) {
+  if (specifier.startsWith("@cardstats/core/") || target === CORE) {
     return 'Import from "@cardstats/core" itself. If what you need is missing there, export it from core\'s index.';
   }
   return `${from} may import only its own files and "@cardstats/core". Move what both sides need, types included, into packages/core and import it from "@cardstats/core".`;

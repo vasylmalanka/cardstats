@@ -2,9 +2,9 @@ import { existsSync } from "node:fs";
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 import { importBoundaries } from "./scripts/lint/import-boundaries.js";
-import { platformTypes, portableCoreRules } from "./scripts/lint/portable-core.js";
-import { cardmarketActions } from "./scripts/lint/read-only-cardmarket.js";
-import { unprovenTypes } from "./scripts/lint/unproven-types.js";
+import { platformSelectors, portableCoreRules } from "./scripts/lint/portable-core.js";
+import { cardmarketActionSelectors } from "./scripts/lint/read-only-cardmarket.js";
+import { unprovenTypeSelectors } from "./scripts/lint/unproven-types.js";
 
 const onlyAdrComments = {
   create: (context) => ({
@@ -21,18 +21,24 @@ const onlyAdrComments = {
   }),
 };
 
+const JS = "js,mjs,cjs";
+const TS = "ts,mts,cts,tsx";
+const restrictedSyntax = (...selectors) => ({
+  "no-restricted-syntax": ["error", ...unprovenTypeSelectors, ...selectors],
+});
+
 export default tseslint.config(
   { ignores: ["**/node_modules/**", "**/dist/**", "**/.wrangler/**"] },
   js.configs.recommended,
   {
-    files: ["**/*.{js,ts}"],
+    files: [`**/*.{${JS},${TS}}`],
     plugins: { cardstats: { rules: { "only-adr-comments": onlyAdrComments, "import-boundaries": importBoundaries } } },
     linterOptions: { noInlineConfig: true },
     rules: { "cardstats/only-adr-comments": "error", "cardstats/import-boundaries": "error" },
   },
   {
     // docs/adr/0006-typescript-monorepo.md
-    files: ["**/*.ts"],
+    files: [`**/*.{${TS}}`],
     extends: [tseslint.configs.recommendedTypeChecked],
     languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
     linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: "error" },
@@ -41,17 +47,17 @@ export default tseslint.config(
       "@typescript-eslint/no-non-null-assertion": "error",
       "@typescript-eslint/switch-exhaustiveness-check": "error",
       "@typescript-eslint/require-await": "off",
-      "no-restricted-syntax": ["error", ...unprovenTypes],
+      ...restrictedSyntax(),
     },
   },
   {
-    files: ["packages/core/**/*.{js,ts}"],
-    rules: { ...portableCoreRules, "no-restricted-syntax": ["error", ...unprovenTypes, ...platformTypes] },
+    files: [`packages/core/**/*.{${JS},${TS}}`],
+    rules: { ...portableCoreRules, ...restrictedSyntax(...platformSelectors) },
   },
   {
     // docs/adr/0004-crawl-with-dedicated-browser-profile.md
-    files: ["{apps/extension,scripts}/**/*.{js,ts}"],
-    ignores: ["**/*.test.ts"],
-    rules: { "no-restricted-syntax": ["error", ...unprovenTypes, ...cardmarketActions] },
+    files: [`{apps/extension,scripts}/**/*.{${JS},${TS}}`],
+    ignores: ["**/*.test.{ts,tsx}"],
+    rules: restrictedSyntax(...cardmarketActionSelectors),
   },
 );

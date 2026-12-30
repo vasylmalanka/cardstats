@@ -1,9 +1,8 @@
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { lintErrors } from "./lint";
+import { lintErrors, lintErrorsAbout } from "./lint";
 
-const portabilityErrors = async (file: string, code: string) =>
-  (await lintErrors(file, code)).filter((error) => error.includes("core runs in the extension, the Worker and scripts"));
+const portabilityErrors = (file: string, code: string) => lintErrorsAbout("core uses no platform APIs", file, code);
 
 describe("portable core", () => {
   it.each([
@@ -16,6 +15,9 @@ describe("portable core", () => {
     "export const tabs = () => chrome.tabs;",
     "export const title = () => document.title;",
     "export const env = () => process.env;",
+    "export const log = () => console.log('x');",
+    "export type Store = KVNamespace;",
+    "export const fs = () => import('node:fs');",
   ])("rejects in core: %s", async (code) => {
     expect(await portabilityErrors("packages/core/src/a.ts", code)).toHaveLength(1);
   });
