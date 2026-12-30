@@ -7,7 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "typecheck": "pnpm -r --workspace-concurrency=1 run typecheck",
+    "typecheck": "pnpm -r --workspace-concurrency=1 run typecheck && tsc -p .",
     "lint": "eslint .",
     "test:unit": "vitest run --project unit",
     "test:smoke": "vitest run --project smoke",
@@ -19,11 +19,13 @@
     "@cardstats/core": "workspace:*",
     "@cloudflare/workers-types": "^5.20261217.1",
     "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.8",
     "eslint": "^10.17.0",
     "tsx": "^4.23.16",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.77.0",
     "vitest": "^5.1.2",
-    "wrangler": "^4.177.0"
+    "wrangler": "^4.177.0",
+    "zod": "^4.6.7"
   }
 }

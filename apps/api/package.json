@@ -2,6 +2,11 @@
   "name": "@cardstats/api",
   "private": true,
   "type": "module",
-  "dependencies": { "@cardstats/core": "workspace:*" },
-  "scripts": { "typecheck": "tsc -p ." }
+  "dependencies": {
+    "@cardstats/core": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  }
 }

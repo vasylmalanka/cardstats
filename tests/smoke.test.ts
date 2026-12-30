@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isHealthy } from "@cardstats/core";
+import { parseHealth } from "@cardstats/core";
 import { fetchDashboard } from "./access";
 import { eventually } from "./eventually";
 
@@ -17,7 +17,7 @@ describe("production smoke", () => {
     eventually(async () => {
       const res = await fetch(`${api}/health`);
       expect(res.status).toBe(200);
-      expect(isHealthy(await res.json())).toBe(true);
+      expect(parseHealth(await res.text()).status).toBe("ok");
     }));
   it("dashboard serves the page and sees a healthy API", () =>
     eventually(async () => {
@@ -25,7 +25,7 @@ describe("production smoke", () => {
       expect(page.status).toBe(200);
       expect(await page.text()).toContain("Cardstats");
       const res = await fetchDashboard(`${dashboard}/api/health`);
-      expect(isHealthy(await res.json())).toBe(true);
+      expect(parseHealth(await res.text()).status).toBe("ok");
     }));
   it("deliberate failure switch is off", () => {
     expect(process.env.SMOKE_FORCE_FAIL ?? "").not.toBe("1");
