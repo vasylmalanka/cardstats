@@ -1,5 +1,5 @@
-const [issue, branch] = process.argv.slice(2);
-if (!issue || !branch) {
+const [issue = "", branch] = process.argv.slice(2);
+if (!/^[1-9]\d*$/.test(issue) || !branch) {
   console.error("usage: fallback-pr-body.ts <issue> <branch>");
   process.exit(1);
 }
