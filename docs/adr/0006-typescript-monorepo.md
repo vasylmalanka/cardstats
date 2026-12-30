@@ -1,9 +1,12 @@
-# One TypeScript pnpm monorepo
+# One TypeScript monorepo
 
-`apps/dashboard`, `apps/api`, `apps/extension` and the crawl script share `packages/core` (Cardmarket page parsers, domain types, event definitions, stats). The extension and the crawl must parse Cardmarket pages identically, and Workers and extensions are both TypeScript-native, so one language and one workspace.
+The extension and the crawl must understand Cardmarket's pages identically, so they share one implementation. Every part of the project can run TypeScript, so one language and one repository are enough.
 
 ## Types are proven at runtime
 
-TypeScript alone doesn't check data from outside: a cast or a type argument is only a claim. So every outside value is parsed with a **zod** schema where it enters, and its type is derived from that schema. The compiler and lint settings forbid `unknown`, `any`, casts and non-null assertions everywhere, tests included. The working rules are in `CLAUDE.md` under "Defensive TypeScript".
+A type only claims what outside data looks like. When Cardmarket or a database answers differently, the claim is silently wrong, and wrong data can look like no data. So outside data is checked where it enters, and its type comes from that check.
 
-We chose zod over hand-written checks, which need a cast to turn checked data into a type, so nothing proves that the two agree. It adds one runtime dependency to the API Worker and the extension.
+Rejected:
+
+- **Trusting declared types**: it already hid a bug, where an unexpected database answer switched off an import safety check.
+- **Hand-written checks**: nothing proves that the check and the type agree. A schema library (zod) is worth its extra dependency.

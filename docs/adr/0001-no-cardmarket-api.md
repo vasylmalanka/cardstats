@@ -1,3 +1,9 @@
-# Cardmarket data comes from public files, a one-time crawl and the extension: no API
+# Cardmarket data comes from public files, a one-time crawl and the extension
 
-Cardmarket's API isn't available to us, so cardstats gets its data from three sources. The public One Piece **price guide** and **product catalogue** JSON files, downloaded daily. A **one-time crawl** of the owner's own stock pages to import existing listings. A Chromium **extension** that records the owner's listing, edit, removal and sale actions from then on. Only One Piece is in scope, but every table carries a `game` column so other games can be added without a migration.
+Together, the files Cardmarket publishes, one crawl of the owner's existing stock and an extension that watches later changes cover everything cardstats needs.
+
+Only One Piece is in scope, because it's all the owner sells. Data is still kept per game, so adding another game later doesn't mean reworking what's stored.
+
+## Rejected
+
+- **Cardmarket's API**: not available to us.
