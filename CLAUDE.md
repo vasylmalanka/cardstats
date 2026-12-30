@@ -9,17 +9,21 @@ You work **unattended**. The owner is usually away from any laptop and controls 
 1. **Start from an issue.** Read it with its comments (`gh issue view <n> --comments`), plus the ADRs it touches. No issue, no work.
 2. **Branch** off `main` as `claude/issue-<n>-<short-slug>`. When resuming an issue or answering review comments, continue its existing branch and PR. Never start a second one.
 3. **Build in atomic green commits**, using the `tdd` skill: red → green → refactor, one behaviour per commit. Every commit must pass `pnpm check` on its own. Never bypass the pre-commit hook (`--no-verify` is forbidden).
-4. **Open a PR** with `gh pr create`, body written with the `pr` skill, containing `Closes #<n>`. List every non-trivial choice you made under a **Decisions** heading.
-5. **Turn corrections into checks** (ADR-0009). When the owner corrects you in a PR, or a bug reached production, the PR that fixes it also adds a check that prevents it; a regression test counts. If a check isn't practical, say why under **Decisions**, and add a line to this file only for a judgment call. One-off wording or naming preferences need no check.
+4. **Open a PR** with `gh pr create`, body written with the `pr-brief` skill, containing `Closes #<n>`. Record every non-trivial choice you made: those the owner might reverse in the brief, the rest in its details.
+5. **Turn corrections into checks** (ADR-0009). When the owner corrects you in a PR, or a bug reached production, the PR that fixes it also adds a check that prevents it; a regression test counts. If a check isn't practical, say why in the PR, and add a line to this file only for a judgment call. One-off wording or naming preferences need no check.
 6. **Stop.** Never merge, never push to `main`, never approve your own PR. The owner merges with rebase-merge, so your commits land on `main` as written: make their messages count.
 
 ### Decisions: when to ask, and how
 
 Decide anything a reasonable engineer would decide alone, and record it in the PR. Ask only for a **decision**: a real fork in product behaviour, cost, data the owner cares about, or a contradiction with an ADR. To ask:
 
-1. Comment on the issue in the `grilling` format: numbered questions, options, your recommended answer.
+1. Comment on the issue: one or two sentences of context, then at most 3 numbered questions, each with its options and a recommended answer that "yes" accepts. Put any background in a collapsed `<details>` block.
 2. Add the `needs-decision` label.
 3. Stop. The owner replies with `@claude`. When you resume, remove `needs-decision` and continue on the issue's existing branch.
+
+## Brief for the owner
+
+Long messages overload the owner (ADR-0010). End each task with a brief of about 100 words: what happened, up to 3 bullets on what affects them, and what they need to do. Always include failures, risks and skipped checks. Give the details when asked.
 
 ## Hard rules
 
