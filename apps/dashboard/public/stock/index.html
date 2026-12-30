@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stock · Cardstats</title>
+  </head>
+  <body>
+    <p><a href="/">Cardstats</a></p>
+    <h1>Stock</h1>
+    <p id="status">loading…</p>
+    <table id="stock" hidden>
+      <thead>
+        <tr>
+          <th>Article</th>
+          <th>Product</th>
+          <th>Condition</th>
+          <th>Language</th>
+          <th>Finish</th>
+          <th>Quantity</th>
+          <th>Price</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <script>
+      const status = document.getElementById("status");
+      const table = document.getElementById("stock");
+      fetch("/api/stock")
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+        .then((articles) => {
+          if (articles.length === 0) {
+            status.textContent = "No articles in stock.";
+            return;
+          }
+          for (const a of articles) {
+            const row = table.tBodies[0].insertRow();
+            const price = (a.priceCents / 100).toLocaleString("en-GB", { style: "currency", currency: "EUR" });
+            for (const value of [a.articleId, a.idProduct, a.condition, a.language, a.finish, a.quantity, price]) {
+              row.insertCell().textContent = String(value);
+            }
+          }
+          status.hidden = true;
+          table.hidden = false;
+        })
+        .catch(() => {
+          status.textContent = "error";
+        });
+    </script>
+  </body>
+</html>

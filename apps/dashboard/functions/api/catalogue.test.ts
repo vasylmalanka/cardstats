@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { onRequestGet } from "./catalogue";
 
 const summaryWhen = (catalogueSummary: PrivateApi["catalogueSummary"]) =>
-  onRequestGet({ env: { API: { catalogueSummary } } });
+  onRequestGet({ env: { API: { catalogueSummary, stock: () => Promise.resolve([]), rebuildStock: () => Promise.resolve() } } });
 
 describe("dashboard /api/catalogue", () => {
   it("reads the summary over the service binding, sending no token", async () => {
