@@ -3,6 +3,7 @@ import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 import { importBoundaries } from "./scripts/lint/import-boundaries.js";
 import { platformTypes, portableCoreRules } from "./scripts/lint/portable-core.js";
+import { cardmarketActions } from "./scripts/lint/read-only-cardmarket.js";
 import { unprovenTypes } from "./scripts/lint/unproven-types.js";
 
 const onlyAdrComments = {
@@ -46,5 +47,11 @@ export default tseslint.config(
   {
     files: ["packages/core/**/*.{js,ts}"],
     rules: { ...portableCoreRules, "no-restricted-syntax": ["error", ...unprovenTypes, ...platformTypes] },
+  },
+  {
+    // docs/adr/0004-crawl-with-dedicated-browser-profile.md
+    files: ["{apps/extension,scripts}/**/*.{js,ts}"],
+    ignores: ["**/*.test.ts"],
+    rules: { "no-restricted-syntax": ["error", ...unprovenTypes, ...cardmarketActions] },
   },
 );
