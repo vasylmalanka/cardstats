@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
+import { importBoundaries } from "./scripts/lint/import-boundaries.js";
 
 const onlyAdrComments = {
   create: (context) => ({
@@ -22,9 +23,9 @@ export default tseslint.config(
   js.configs.recommended,
   {
     files: ["**/*.{js,ts}"],
-    plugins: { cardstats: { rules: { "only-adr-comments": onlyAdrComments } } },
+    plugins: { cardstats: { rules: { "only-adr-comments": onlyAdrComments, "import-boundaries": importBoundaries } } },
     linterOptions: { noInlineConfig: true },
-    rules: { "cardstats/only-adr-comments": "error" },
+    rules: { "cardstats/only-adr-comments": "error", "cardstats/import-boundaries": "error" },
   },
   {
     // docs/adr/0006-typescript-monorepo.md
