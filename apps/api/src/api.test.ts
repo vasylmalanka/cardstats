@@ -1,8 +1,9 @@
 import { readFileSync, readdirSync } from "node:fs";
-import { GAME, REFRESHED_KEY } from "@cardstats/core";
+import { ArticleSchema, GAME, REFRESHED_KEY, parseEvent } from "@cardstats/core";
+import { z } from "zod";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getPlatformProxy, type PlatformProxy } from "wrangler";
-import { catalogueSummary, handleRequest, type Env } from "./api";
+import { catalogueSummary, handleRequest, rebuildStock, stock, type Env } from "./api";
 
 const MIGRATIONS = "apps/api/migrations";
 const TOKEN = "owner-token";
@@ -73,5 +74,120 @@ describe("catalogue summary", () => {
   it("fails rather than report a refresh time that isn't a time", async () => {
     await proxy.env.DB.prepare("INSERT INTO meta (key, value) VALUES (?, 'soon')").bind(REFRESHED_KEY).run();
     await expect(catalogueSummary(env())).rejects.toThrow("refreshedAt");
+  });
+});
+
+const listed = {
+  type: "CardListed",
+  occurredAt: "2026-12-30T10:00:00Z",
+  articleId: 7,
+  idProduct: 100,
+  condition: "NM",
+  language: "English",
+  finish: "normal",
+  quantity: 3,
+  priceCents: 250,
+};
+const post = (body: object | string, token: string | null = TOKEN) =>
+  handleRequest(
+    new Request("https://api.test/events", {
+      method: "POST",
+      body: typeof body === "string" ? body : JSON.stringify(body),
+      headers: token ? { authorization: `Bearer ${token}` } : {},
+    }),
+    env(),
+  );
+const storedEvents = async () =>
+  z
+    .array(z.object({ body: z.string() }))
+    .parse((await proxy.env.DB.prepare("SELECT body FROM events ORDER BY id").all()).results)
+    .map(({ body }) => parseEvent(body));
+const stockBody = async () => z.array(ArticleSchema).parse(await (await get("/stock", TOKEN)).json());
+
+describe("POST /events", () => {
+  it("appends the event and answers 201", async () => {
+    const res = await post(listed);
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({ id: 1 });
+    expect(await storedEvents()).toEqual([listed]);
+  });
+  it("401s without the token and stores nothing", async () => {
+    expect((await post(listed, null)).status).toBe(401);
+    expect(await storedEvents()).toEqual([]);
+  });
+  it.each([
+    ["malformed JSON", "{", "not JSON"],
+    ["an unknown type", { ...listed, type: "CardBurnt" }, "type"],
+    ["a missing field", { ...listed, priceCents: undefined }, "priceCents"],
+    ["a wrong-type field", { ...listed, quantity: "3" }, "quantity"],
+    ["a price change for an article not in stock", { type: "PriceChanged", occurredAt: listed.occurredAt, articleId: 9, priceCents: 1 }, "article 9 is not in stock"],
+  ])("answers 400 with the reason for %s, and stores nothing", async (_, body, reason) => {
+    const res = await post(body);
+    expect(res.status).toBe(400);
+    expect(z.object({ error: z.string() }).parse(await res.json()).error).toContain(reason);
+    expect(await storedEvents()).toEqual([]);
+  });
+  it("answers 400 when the article is already listed", async () => {
+    await post(listed);
+    const res = await post(listed);
+    expect(res.status).toBe(400);
+    expect(await storedEvents()).toHaveLength(1);
+  });
+  it("has no way to change or remove an event", async () => {
+    await post(listed);
+    for (const method of ["PUT", "PATCH", "DELETE"]) {
+      for (const path of ["/events", "/events/1"]) {
+        const res = await handleRequest(
+          new Request(`https://api.test${path}`, { method, headers: { authorization: `Bearer ${TOKEN}` } }),
+          env(),
+        );
+        expect(res.status).toBe(404);
+      }
+    }
+    expect(await storedEvents()).toEqual([listed]);
+  });
+});
+
+describe("Stock projection", () => {
+  const sold = { type: "CardSold", occurredAt: listed.occurredAt, articleId: 7, quantity: 1, priceCents: 250 };
+  const repriced = { type: "PriceChanged", occurredAt: listed.occurredAt, articleId: 7, priceCents: 300 };
+
+  it("is empty before any event, and needs the token", async () => {
+    expect(await stockBody()).toEqual([]);
+    expect((await get("/stock")).status).toBe(401);
+  });
+  it("follows the events", async () => {
+    await post(listed);
+    await post({ ...listed, articleId: 8 });
+    await post(sold);
+    await post(repriced);
+    await post({ type: "ListingRemoved", occurredAt: listed.occurredAt, articleId: 8 });
+    expect(await stockBody()).toEqual([
+      {
+        articleId: 7,
+        idProduct: 100,
+        condition: "NM",
+        language: "English",
+        finish: "normal",
+        quantity: 2,
+        priceCents: 300,
+      },
+    ]);
+  });
+  it("is the same after dropping it and rebuilding it from the events", async () => {
+    for (const event of [listed, { ...listed, articleId: 8 }, sold, repriced]) await post(event);
+    const before = await stockBody();
+    await proxy.env.DB.prepare("DELETE FROM stock_articles").run();
+    expect(await stockBody()).toEqual([]);
+    await rebuildStock(env());
+    expect(await stockBody()).toEqual(before);
+  });
+  it("fails rather than hide a stored event it cannot read", async () => {
+    await proxy.env.DB.prepare("INSERT INTO events (type, occurred_at, recorded_at, body) VALUES ('x', 'x', 'x', '{}')").run();
+    await expect(rebuildStock(env())).rejects.toThrow("stored event");
+  });
+  it("fails rather than show a row that isn't an article", async () => {
+    await proxy.env.DB.prepare("INSERT INTO stock_articles VALUES (1, 1, 'NM', 'English', 'normal', 0, 100)").run();
+    await expect(stock(env())).rejects.toThrow("quantity");
   });
 });
