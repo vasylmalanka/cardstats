@@ -82,6 +82,13 @@ jobs:
           gh pr create --head "$branch" --base main --title "$title" \
             --body "Closes #${ISSUE}. Opened by the workflow because the agent pushed \`$branch\` without a PR; see the branch's commits for details."
 
+      # docs/adr/0005-agent-workflow.md
+      - name: Label PRs that change the checks
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: pnpm exec tsx scripts/ci/label-guardrails.ts
+
   respond:
     if: >-
       github.event_name != 'issues' && github.event_name != 'workflow_dispatch' &&
@@ -104,3 +111,10 @@ jobs:
           claude_args: ${{ env.CLAUDE_ARGS }}
           plugin_marketplaces: ${{ env.PLUGIN_MARKETPLACES }}
           plugins: ${{ env.PLUGINS }}
+
+      # docs/adr/0005-agent-workflow.md
+      - name: Label PRs that change the checks
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: pnpm exec tsx scripts/ci/label-guardrails.ts
