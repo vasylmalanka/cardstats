@@ -2,6 +2,8 @@ import { existsSync } from "node:fs";
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 import { importBoundaries } from "./scripts/lint/import-boundaries.js";
+import { platformTypes, portableCoreRules } from "./scripts/lint/portable-core.js";
+import { unprovenTypes } from "./scripts/lint/unproven-types.js";
 
 const onlyAdrComments = {
   create: (context) => ({
@@ -38,14 +40,11 @@ export default tseslint.config(
       "@typescript-eslint/no-non-null-assertion": "error",
       "@typescript-eslint/switch-exhaustiveness-check": "error",
       "@typescript-eslint/require-await": "off",
-      "no-restricted-syntax": [
-        "error",
-        { selector: "TSUnknownKeyword", message: "Give it its real type. For outside data, parse it with a zod schema." },
-        {
-          selector: "CallExpression[callee.property.name=/^(first|all|raw|run|json)$/][typeArguments]",
-          message: "This type argument is an unchecked claim. Drop it and parse the result with a zod schema.",
-        },
-      ],
+      "no-restricted-syntax": ["error", ...unprovenTypes],
     },
+  },
+  {
+    files: ["packages/core/**/*.{js,ts}"],
+    rules: { ...portableCoreRules, "no-restricted-syntax": ["error", ...unprovenTypes, ...platformTypes] },
   },
 );
