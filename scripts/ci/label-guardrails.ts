@@ -5,6 +5,9 @@ import { changesGuardrails } from "./guardrails";
 
 const LABEL = "guardrails-changed";
 const OpenPrsSchema = z.array(z.object({ number: z.int().positive() }));
+const ChangedFilesSchema = z.array(
+  z.object({ filename: z.string().min(1), previous_filename: z.string().min(1).nullish() }),
+);
 
 const gh = (...args: string[]) => execFileSync("gh", args, { encoding: "utf8" });
 
@@ -15,10 +18,12 @@ const changedFiles = (pr: number) =>
     "--paginate",
     `repos/{owner}/{repo}/pulls/${pr}/files`,
     "--jq",
-    ".[] | .filename, (.previous_filename // empty)",
+    "[.[] | {filename, previous_filename}]",
   )
     .trim()
-    .split("\n");
+    .split("\n")
+    .flatMap((page) => parseJson(ChangedFilesSchema, page, `files of PR ${pr}`))
+    .flatMap((file) => (file.previous_filename ? [file.filename, file.previous_filename] : [file.filename]));
 
 const toLabel = openPrs.filter(({ number }) => changesGuardrails(changedFiles(number)));
 if (toLabel.length > 0) {
