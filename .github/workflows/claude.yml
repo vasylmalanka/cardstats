@@ -59,7 +59,7 @@ jobs:
             Read it first: `gh issue view ${{ env.ISSUE }} --comments`.
             - Work on a new branch named `claude/issue-${{ env.ISSUE }}-<short-slug>`.
             - Build it test-first with the `tdd` skill, in atomic commits that each pass `pnpm check` on their own.
-            - Push the branch, then open a PR with `gh pr create` (body via the `pr` skill, including `Closes #${{ env.ISSUE }}` and a Decisions section).
+            - Push the branch, then open a PR with `gh pr create` (body via the `pr-brief` skill, including `Closes #${{ env.ISSUE }}`).
             - If you hit a real decision, follow CLAUDE.md "Decisions: when to ask, and how" and stop.
             - Never merge, never push to main.
 
@@ -79,8 +79,8 @@ jobs:
             echo "PR already exists for $branch."; exit 0
           fi
           title=$(gh issue view "$ISSUE" --json title --jq .title)
-          gh pr create --head "$branch" --base main --title "$title" \
-            --body "Closes #${ISSUE}. Opened by the workflow because the agent pushed \`$branch\` without a PR; see the branch's commits for details."
+          body=$(pnpm exec tsx scripts/ci/fallback-pr-body.ts "$ISSUE" "$branch")
+          gh pr create --head "$branch" --base main --title "$title" --body "$body"
 
       # docs/adr/0005-agent-workflow.md
       - name: Label PRs that change the checks
@@ -88,6 +88,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: pnpm exec tsx scripts/ci/label-guardrails.ts
+
+      # docs/adr/0005-agent-workflow.md
+      - name: The PR description is a short brief
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: pnpm exec tsx scripts/ci/check-pr-brief.ts "$ISSUE"
 
   respond:
     if: >-
@@ -118,3 +125,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: pnpm exec tsx scripts/ci/label-guardrails.ts
+
+      # docs/adr/0005-agent-workflow.md
+      - name: The PR description is a short brief
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: pnpm exec tsx scripts/ci/check-pr-brief.ts ${{ github.event.issue.number || github.event.pull_request.number }}
