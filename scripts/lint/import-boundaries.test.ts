@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { lintErrors } from "./lint";
+import { lintErrorsAbout } from "./lint";
 
-const boundaryErrors = async (file: string, code: string) =>
-  (await lintErrors(file, code)).filter((error) => error.startsWith("cardstats/import-boundaries"));
+const boundaryErrors = (file: string, code: string) => lintErrorsAbout("cardstats/import-boundaries", file, code);
 
 describe("import boundaries", () => {
   it.each([
@@ -20,6 +19,8 @@ describe("import boundaries", () => {
     ["tests/a.ts", 'export * from "../scripts/ci/comments";', "@cardstats/core"],
     ["apps/api/src/a.ts", 'export * from "@cardstats/core/src/parse";', "index"],
     ["apps/api/src/a.ts", 'export * from "../../../packages/core/src/parse";', "index"],
+    ["apps/dashboard/src/a.tsx", 'export * from "../../api/src/auth";', "@cardstats/core"],
+    ["scripts/a.mjs", 'export * from "../apps/api/src/auth.js";', "@cardstats/core"],
     ["apps/api/src/a.js", 'export * from "../../dashboard/functions/api/health";', "@cardstats/core"],
   ])("rejects, in %s: %s", async (file, code, fix) => {
     expect(await boundaryErrors(file, code)).toEqual([expect.stringContaining(fix)]);

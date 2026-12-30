@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { lintErrors } from "./lint";
+import { lintErrors, lintErrorsAbout } from "./lint";
 
-const FIX = "only read Cardmarket";
-const actionErrors = async (file: string, code: string) =>
-  (await lintErrors(file, code)).filter((error) => error.includes(FIX));
+const actionErrors = (file: string, code: string) => lintErrorsAbout("only read Cardmarket", file, code);
 
 describe("read-only on Cardmarket", () => {
   it.each([
@@ -13,6 +11,9 @@ describe("read-only on Cardmarket", () => {
     ["apps/extension/src/a.ts", "export const f = (b: HTMLFormElement) => b.submit();"],
     ["apps/extension/src/a.ts", "export const f = (b: HTMLFormElement) => b.requestSubmit();"],
     ["apps/extension/src/a.ts", 'export const f = (b: HTMLElement) => b.dispatchEvent(new Event("click"));'],
+    ["apps/extension/src/a.ts", 'export const f = () => dispatchEvent(new Event("submit"));'],
+    ["apps/extension/src/a.tsx", "export const f = (b: HTMLElement) => b.click();"],
+    ["scripts/crawl.mjs", 'export const f = (page) => page.click("#next");'],
     ["apps/extension/src/a.js", "export const f = (b) => b.click();"],
     ["scripts/crawl.ts", 'export const f = (page: { click(s: string): void }) => page.click("#next");'],
   ])("rejects in %s: %s", async (file, code) => {
