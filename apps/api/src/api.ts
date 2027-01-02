@@ -12,10 +12,12 @@ import {
   parseEvent,
   parseJson,
   projectStock,
+  storageOf,
   type Article,
   type CatalogueSummary,
   type PricePoint,
   type ProductMatch,
+  type Storage,
 } from "@cardstats/core";
 import { z } from "zod";
 import { isAuthorized } from "./auth";
@@ -110,6 +112,13 @@ export async function priceHistory({ DB }: Env, idProduct: number): Promise<Pric
     .bind(idProduct)
     .all();
   return z.array(PricePointSchema).parse(results);
+}
+
+const DatabaseSizeSchema = z.object({ size_after: z.int().positive() });
+
+export async function storage({ DB }: Env): Promise<Storage> {
+  const { meta } = await DB.prepare("SELECT 1").run();
+  return storageOf(DatabaseSizeSchema.parse(meta).size_after);
 }
 
 async function health({ DB }: Env): Promise<Response> {

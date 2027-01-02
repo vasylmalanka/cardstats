@@ -7,3 +7,4 @@ export * from "./events";
 export * from "./price-guide";
 export * from "./price-import";
 export * from "./price-history";
+export * from "./storage";

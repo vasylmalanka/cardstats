@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CatalogueSummarySchema, PricePointSchema, ProductMatchSchema, parseHealth, parseJson } from "@cardstats/core";
+import { CatalogueSummarySchema, PricePointSchema, ProductMatchSchema, StorageSchema, parseHealth, parseJson } from "@cardstats/core";
 import { z } from "zod";
 import { fetchDashboard } from "./access";
 import { eventually } from "./eventually";
@@ -35,6 +35,7 @@ describe("preview e2e", () => {
   it.each([
     ["/api/products?search=zoro", z.array(ProductMatchSchema)],
     ["/api/prices?product=690368", z.array(PricePointSchema)],
+    ["/api/storage", StorageSchema],
   ])("preview dashboard answers %s over the private entrance", (path, schema) =>
     eventually(async () => {
       const res = await fetchDashboard(`${dashboard}${path}`);

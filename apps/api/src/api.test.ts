@@ -3,7 +3,7 @@ import { ArticleSchema, GAME, REFRESHED_KEY, parseEvent, priceImportSql, type Pr
 import { z } from "zod";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getPlatformProxy, type PlatformProxy } from "wrangler";
-import { catalogueSummary, handleRequest, priceHistory, rebuildStock, searchProducts, stock, type Env } from "./api";
+import { catalogueSummary, handleRequest, priceHistory, rebuildStock, searchProducts, stock, storage, type Env } from "./api";
 
 const MIGRATIONS = "apps/api/migrations";
 const TOKEN = "owner-token";
@@ -239,5 +239,13 @@ describe("product search", () => {
     expect(names(await searchProducts(env(), "op01"))).toEqual(["Roronoa Zoro (OP01-001)", "Usopp (OP01-004)"]);
     expect(names(await searchProducts(env(), "%"))).toEqual(["100% Nami_"]);
     expect(await searchProducts(env(), "kaido")).toEqual([]);
+  });
+});
+
+describe("storage", () => {
+  it("reports the database's real size", async () => {
+    const { usedBytes, level } = await storage(env());
+    expect(usedBytes).toBeGreaterThan(0);
+    expect(level).toBe("ok");
   });
 });
