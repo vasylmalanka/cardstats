@@ -3,6 +3,8 @@ import {
   CatalogueSummarySchema,
   EventSchema,
   GAME,
+  PricePointSchema,
+  ProductMatchSchema,
   REFRESHED_KEY,
   healthError,
   healthOk,
@@ -12,6 +14,8 @@ import {
   projectStock,
   type Article,
   type CatalogueSummary,
+  type PricePoint,
+  type ProductMatch,
 } from "@cardstats/core";
 import { z } from "zod";
 import { isAuthorized } from "./auth";
@@ -86,6 +90,26 @@ export async function rebuildStock(env: Env): Promise<void> {
     env.DB.prepare("DELETE FROM stock_articles"),
     ...projectStock(events).map((article) => writeArticle(env, article.articleId, article)),
   ]);
+}
+
+const MAX_MATCHES = 50;
+
+export async function searchProducts({ DB }: Env, text: string): Promise<ProductMatch[]> {
+  const { results } = await DB.prepare(
+    "SELECT id_product AS idProduct, name FROM products WHERE game = ? AND instr(lower(name), lower(?)) > 0 ORDER BY name, id_product LIMIT ?",
+  )
+    .bind(GAME, text, MAX_MATCHES)
+    .all();
+  return z.array(ProductMatchSchema).parse(results);
+}
+
+export async function priceHistory({ DB }: Env, idProduct: number): Promise<PricePoint[]> {
+  const { results } = await DB.prepare(
+    "SELECT day, avg_cents AS avgCents, low_cents AS lowCents, avg7_cents AS avg7Cents FROM prices WHERE id_product = ? ORDER BY day",
+  )
+    .bind(idProduct)
+    .all();
+  return z.array(PricePointSchema).parse(results);
 }
 
 async function health({ DB }: Env): Promise<Response> {

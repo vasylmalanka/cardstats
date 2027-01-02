@@ -1,6 +1,6 @@
-import type { Article, CatalogueSummary, PrivateApi } from "@cardstats/core";
+import type { Article, CatalogueSummary, PricePoint, PrivateApi, ProductMatch } from "@cardstats/core";
 import { WorkerEntrypoint } from "cloudflare:workers";
-import { catalogueSummary, handleRequest, rebuildStock, stock, type Env } from "./api";
+import { catalogueSummary, handleRequest, priceHistory, rebuildStock, searchProducts, stock, type Env } from "./api";
 
 // docs/adr/0002-cloudflare-hosting.md
 export default class Api extends WorkerEntrypoint<Env> implements PrivateApi {
@@ -18,5 +18,13 @@ export default class Api extends WorkerEntrypoint<Env> implements PrivateApi {
 
   rebuildStock(): Promise<void> {
     return rebuildStock(this.env);
+  }
+
+  searchProducts(text: string): Promise<ProductMatch[]> {
+    return searchProducts(this.env, text);
+  }
+
+  priceHistory(idProduct: number): Promise<PricePoint[]> {
+    return priceHistory(this.env, idProduct);
   }
 }
