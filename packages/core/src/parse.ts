@@ -15,3 +15,11 @@ function check<S extends z.ZodType>(schema: S, text: string, what: string): z.Zo
     throw new Error(`invalid ${what}: not JSON`);
   }
 }
+
+export function rejectDuplicateProducts(items: { idProduct: number }[], what: string): void {
+  const seen = new Set<number>();
+  for (const { idProduct } of items) {
+    if (seen.has(idProduct)) throw new Error(`invalid ${what}: duplicate idProduct ${idProduct}`);
+    seen.add(idProduct);
+  }
+}

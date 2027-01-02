@@ -4,3 +4,4 @@ export * from "./catalogue";
 export * from "./catalogue-import";
 export * from "./catalogue-summary";
 export * from "./events";
+export * from "./price-guide";
