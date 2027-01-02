@@ -1,19 +1,12 @@
-import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CATALOGUE_URL, GAME, changedProducts, importSql, parseCatalogue, parseStoredProducts } from "@cardstats/core";
+import { remoteD1 } from "./remote-d1";
 
 const SMALLEST_PLAUSIBLE_SHARE_OF_STORED = 0.9;
 
-const [dbName, config] = process.argv.slice(2);
-if (!dbName || !config) throw new Error("usage: import-catalogue.ts <database-name> <wrangler-config>");
-
-const d1 = (...args: string[]) =>
-  execFileSync("pnpm", ["exec", "wrangler", "d1", "execute", dbName, "--remote", "--config", config, ...args], {
-    encoding: "utf8",
-    maxBuffer: 256 * 1024 * 1024,
-  });
+const d1 = remoteD1("import-catalogue.ts");
 
 const res = await fetch(CATALOGUE_URL);
 if (!res.ok) throw new Error(`catalogue download failed: HTTP ${res.status}`);
