@@ -2,7 +2,7 @@ import { CatalogueSummarySchema, type PrivateApi } from "@cardstats/core";
 
 interface Env {
   // docs/adr/0002-cloudflare-hosting.md
-  API: PrivateApi;
+  API: Pick<PrivateApi, "catalogueSummary">;
 }
 
 export const onRequestGet = async ({ env }: { env: Env }): Promise<Response> => {

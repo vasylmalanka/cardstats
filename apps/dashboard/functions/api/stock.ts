@@ -3,7 +3,7 @@ import { z } from "zod";
 
 interface Env {
   // docs/adr/0002-cloudflare-hosting.md
-  API: PrivateApi;
+  API: Pick<PrivateApi, "stock">;
 }
 
 export const onRequestGet = async ({ env }: { env: Env }): Promise<Response> => {
