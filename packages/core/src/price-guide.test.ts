@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import fixture from "./fixtures/price_guide_18.trimmed.json";
 import { parsePriceGuide } from "./price-guide";
 
 const zoro = { idProduct: 690368, idCategory: 1621, avg: 1.29, low: 0.02, trend: 1.1, avg1: 1, avg7: 1.15, avg30: 1.2 };
@@ -6,6 +7,17 @@ const sealed = { ...zoro, idProduct: 5, idCategory: 1622 };
 const guideWith = (...priceGuides: object[]) => JSON.stringify({ version: 1, createdAt: "2026-12-30T02:47:12+0100", priceGuides });
 
 describe("parsePriceGuide", () => {
+  it("parses a trimmed real Cardmarket file", () => {
+    expect(parsePriceGuide(JSON.stringify(fixture))).toEqual({
+      day: "2027-01-02",
+      prices: [
+        { idProduct: 690368, avgCents: 237, lowCents: 80, avg7Cents: 187 },
+        { idProduct: 691065, avgCents: null, lowCents: 199, avg7Cents: 547 },
+        { idProduct: 690371, avgCents: 21, lowCents: null, avg7Cents: 21 },
+        { idProduct: 696353, avgCents: null, lowCents: null, avg7Cents: null },
+      ],
+    });
+  });
   it("keeps the day and the average, low and 7-day average of singles, as whole cents", () => {
     expect(parsePriceGuide(guideWith(zoro, sealed))).toEqual({
       day: "2026-12-30",
