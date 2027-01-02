@@ -7,7 +7,8 @@
   </head>
   <body>
     <h1>Cardstats</h1>
-    <p><a href="/stock/">Stock</a></p>
+    <p id="storage" role="alert" hidden></p>
+    <p><a href="/stock/">Stock</a> · <a href="/prices/">Prices</a></p>
     <p>API health: <strong id="health" data-status="loading">checking…</strong></p>
     <p>Products: <strong id="products">checking…</strong></p>
     <p>Last catalogue refresh: <strong id="refreshed">checking…</strong></p>
@@ -34,6 +35,20 @@
         .catch(() => {
           document.getElementById("products").textContent = "error";
           document.getElementById("refreshed").textContent = "error";
+        });
+      fetch("/api/storage")
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+        .then(({ usedBytes, limitBytes, level }) => {
+          if (level === "ok") return;
+          const megabytes = (bytes) => Math.round(bytes / 1_000_000).toLocaleString("en");
+          const storage = document.getElementById("storage");
+          storage.textContent = `⚠ The database is nearly full: ${megabytes(usedBytes)} of ${megabytes(limitBytes)} MB. Once it is full, stock changes and prices can't be saved.`;
+          storage.hidden = false;
+        })
+        .catch(() => {
+          const storage = document.getElementById("storage");
+          storage.textContent = "⚠ Couldn't check how full the database is.";
+          storage.hidden = false;
         });
     </script>
   </body>

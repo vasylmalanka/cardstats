@@ -12,9 +12,7 @@ const article: Article = {
   priceCents: 250,
 };
 const stockWhen = (stock: PrivateApi["stock"]) =>
-  onRequestGet({
-    env: { API: { stock, catalogueSummary: () => Promise.reject(new Error("unused")), rebuildStock: () => Promise.resolve() } },
-  });
+  onRequestGet({ env: { API: { stock } } });
 
 describe("dashboard /api/stock", () => {
   it("reads the stock over the service binding, sending no token", async () => {

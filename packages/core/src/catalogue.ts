@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { parseJson } from "./parse";
+import { parseJson, rejectDuplicateProducts } from "./parse";
 
 export const CATALOGUE_URL = "https://downloads.s3.cardmarket.com/productCatalog/productList/products_singles_18.json";
 export const GAME = "onepiece";
@@ -26,11 +26,7 @@ export type CatalogueFile = z.infer<typeof CatalogueFileSchema>;
 
 export function parseCatalogue(text: string): CatalogueFile {
   const file = parseJson(CatalogueFileSchema, text, "catalogue");
-  const seen = new Set<number>();
-  for (const { idProduct } of file.products) {
-    if (seen.has(idProduct)) throw new Error(`invalid catalogue: duplicate idProduct ${idProduct}`);
-    seen.add(idProduct);
-  }
+  rejectDuplicateProducts(file.products, "catalogue");
   return file;
 }
 

@@ -1,9 +1,9 @@
 import { readFileSync, readdirSync } from "node:fs";
-import { ArticleSchema, GAME, REFRESHED_KEY, parseEvent } from "@cardstats/core";
+import { ArticleSchema, GAME, REFRESHED_KEY, parseEvent, priceImportSql, type PriceSnapshot } from "@cardstats/core";
 import { z } from "zod";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getPlatformProxy, type PlatformProxy } from "wrangler";
-import { catalogueSummary, handleRequest, rebuildStock, stock, type Env } from "./api";
+import { catalogueSummary, handleRequest, priceHistory, rebuildStock, searchProducts, stock, storage, type Env } from "./api";
 
 const MIGRATIONS = "apps/api/migrations";
 const TOKEN = "owner-token";
@@ -189,5 +189,63 @@ describe("Stock projection", () => {
   it("fails rather than show a row that isn't an article", async () => {
     await proxy.env.DB.prepare("INSERT INTO stock_articles VALUES (1, 1, 'NM', 'English', 'normal', 0, 100)").run();
     await expect(stock(env())).rejects.toThrow("quantity");
+  });
+});
+
+const runSql = async (sql: string) => {
+  for (const line of sql.trimEnd().split("\n")) await proxy.env.DB.prepare(line).run();
+};
+const snapshot = (day: string, avgCents: number | null): PriceSnapshot => ({
+  day,
+  prices: [
+    { idProduct: 1, avgCents, lowCents: 50, avg7Cents: 110 },
+    { idProduct: 2, avgCents: 999, lowCents: 999, avg7Cents: 999 },
+  ],
+});
+
+describe("price history", () => {
+  it("returns one product's prices by day, with missing prices still missing", async () => {
+    await runSql(priceImportSql(snapshot("2026-12-31", null)));
+    await runSql(priceImportSql(snapshot("2026-12-30", 120)));
+    expect(await priceHistory(env(), 1)).toEqual([
+      { day: "2026-12-30", avgCents: 120, lowCents: 50, avg7Cents: 110 },
+      { day: "2026-12-31", avgCents: null, lowCents: 50, avg7Cents: 110 },
+    ]);
+    expect(await priceHistory(env(), 3)).toEqual([]);
+  });
+  it("keeps a stored day as it is when the day is imported again", async () => {
+    await runSql(priceImportSql(snapshot("2026-12-30", 120)));
+    await runSql(priceImportSql(snapshot("2026-12-30", 777)));
+    expect(await priceHistory(env(), 1)).toEqual([{ day: "2026-12-30", avgCents: 120, lowCents: 50, avg7Cents: 110 }]);
+  });
+  it("fails rather than show a price that isn't whole cents", async () => {
+    await proxy.env.DB.prepare("INSERT INTO prices VALUES (1, '2026-12-30', 1.5, 1, 1)").run();
+    await expect(priceHistory(env(), 1)).rejects.toThrow("avgCents");
+  });
+});
+
+describe("product search", () => {
+  const names = (matches: { name: string }[]) => matches.map(({ name }) => name);
+
+  it("finds this game's products by any part of the name, ignoring case", async () => {
+    const add = proxy.env.DB.prepare("INSERT INTO products VALUES (?, ?, ?, 1, 'c', 1, 1, '2022-12-28 22:11:43')");
+    await proxy.env.DB.batch([
+      add.bind(GAME, 1, "Roronoa Zoro (OP01-001)"),
+      add.bind(GAME, 2, "Usopp (OP01-004)"),
+      add.bind(GAME, 3, "100% Nami_"),
+      add.bind("another game", 4, "Zoro"),
+    ]);
+    expect(await searchProducts(env(), "zoro")).toEqual([{ idProduct: 1, name: "Roronoa Zoro (OP01-001)" }]);
+    expect(names(await searchProducts(env(), "op01"))).toEqual(["Roronoa Zoro (OP01-001)", "Usopp (OP01-004)"]);
+    expect(names(await searchProducts(env(), "%"))).toEqual(["100% Nami_"]);
+    expect(await searchProducts(env(), "kaido")).toEqual([]);
+  });
+});
+
+describe("storage", () => {
+  it("reports the database's real size", async () => {
+    const { usedBytes, level } = await storage(env());
+    expect(usedBytes).toBeGreaterThan(0);
+    expect(level).toBe("ok");
   });
 });
